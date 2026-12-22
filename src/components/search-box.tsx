@@ -1,11 +1,13 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { Icon } from "./icons";
 import { useShop } from "./shop-context";
 
-export function SearchBox() {
+export function SearchBox({ autoFocus = false }: { autoFocus?: boolean }) {
   const { query, setQuery, setFilter } = useShop();
   const router = useRouter();
+  const pathname = usePathname();
 
   return (
     <form
@@ -14,29 +16,21 @@ export function SearchBox() {
       onSubmit={(event) => {
         event.preventDefault();
         setFilter("All");
-        router.push("/#shop");
+        if (pathname !== "/shop") router.push("/shop");
+        // Puts the phone keyboard away so the results show.
+        (document.activeElement as HTMLElement | null)?.blur();
       }}
     >
-      <svg
-        viewBox="0 0 20 20"
-        className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 stroke-ink"
-        fill="none"
-        strokeWidth="1.600"
-        strokeLinecap="round"
-        aria-hidden="true"
-      >
-        <circle cx="9" cy="9" r="5.500" />
-        <path d="m13.200 13.200 3.800 3.800" />
-      </svg>
+      <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2" />
       <input
-        id="search"
         type="search"
         enterKeyHint="search"
-        aria-label="Search products and shops"
-        placeholder="Search products and shops"
+        autoFocus={autoFocus}
+        aria-label="Search items and stores"
+        placeholder="Search items and stores"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        className="h-11 w-full rounded-full bg-mist pl-12 pr-4 text-base placeholder:text-muted"
+        className="h-12 w-full rounded-full bg-mist pl-12 pr-4 text-base placeholder:text-muted"
       />
     </form>
   );

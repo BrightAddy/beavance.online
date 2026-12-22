@@ -17,7 +17,7 @@ export function CategoryLink({
 
   return (
     <Link
-      href="/#shop"
+      href="/shop"
       className={className}
       onClick={() => {
         setFilter(category);

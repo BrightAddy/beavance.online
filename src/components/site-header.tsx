@@ -1,35 +1,103 @@
+"use client";
+
 import Link from "next/link";
-import { categories } from "@/lib/products";
+import { useState } from "react";
+import { categories, stores } from "@/lib/catalogue";
 import { CategoryLink } from "./category-link";
+import { Icon } from "./icons";
 import { Logo } from "./logo";
 import { SearchBox } from "./search-box";
+import { Sheet } from "./sheet";
+import { useShop } from "./shop-context";
+
+const tab = "flex h-12 shrink-0 items-center px-3.5 font-medium hover:underline hover:underline-offset-8";
 
 export function SiteHeader() {
+  const { cartCount, setCartOpen } = useShop();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = () => setMenuOpen(false);
+
   return (
     <>
-      <p className="bg-ink px-4 py-2 text-center text-sm text-white">
-        Opening soon. Items and shops are samples.
-      </p>
-      <header className="sticky top-0 z-30 border-b border-line bg-white">
-        <div className="shell flex flex-wrap items-center gap-x-8 gap-y-3 py-3 lg:flex-nowrap">
+      <p className="bg-ink px-4 py-1.5 text-center text-sm text-white">Opening soon. Items and stores are samples.</p>
+      <header className="sticky top-0 z-30 bg-white">
+        <div className="shell flex h-16 items-center gap-3 lg:gap-8">
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            aria-label="Open menu"
+            className="-ml-2.5 grid size-11 cursor-pointer place-items-center lg:hidden"
+          >
+            <Icon name="menu" className="size-7" />
+          </button>
           <Link href="/" aria-label="Beavance home">
             <Logo />
           </Link>
-          <nav aria-label="Categories" className="hidden items-center gap-6 lg:flex">
+          <div className="hidden max-w-xl flex-1 lg:block">
+            <SearchBox />
+          </div>
+          <Link href="/#sell" className="ml-auto hidden py-2.5 font-medium hover:underline lg:block">
+            Sell on Beavance
+          </Link>
+          <button
+            type="button"
+            onClick={() => setCartOpen(true)}
+            aria-label={`Open cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}`}
+            className="relative -mr-2 ml-auto flex h-11 cursor-pointer items-center gap-2 px-2 font-medium lg:ml-0"
+          >
+            <Icon name="cart" className="size-7" />
+            <span className="hidden lg:inline">Cart</span>
+            {cartCount > 0 && <CartBadge count={cartCount} />}
+          </button>
+        </div>
+        <nav aria-label="Main" className="bg-palm text-white">
+          <div className="shell flex overflow-x-auto [scrollbar-width:none]">
+            <Link href="/#stores" className={`${tab} -ml-3.5 font-bold`}>
+              Stores
+            </Link>
+            <Link href="/#lives" className={tab}>
+              Lives
+            </Link>
             {categories.map((category) => (
-              <CategoryLink key={category} category={category} className="py-2.5 font-medium hover:text-palm">
+              <CategoryLink key={category} category={category} className={tab}>
                 {category}
               </CategoryLink>
             ))}
-          </nav>
-          <Link href="/#sell" className="ml-auto py-2.5 font-medium hover:text-palm lg:order-last lg:ml-0 lg:shrink-0">
-            Sell on Beavance
-          </Link>
-          <div className="w-full lg:ml-auto lg:max-w-xs">
-            <SearchBox />
           </div>
-        </div>
+        </nav>
       </header>
+
+      <Sheet open={menuOpen} onClose={closeMenu} label="Menu" side="left">
+        {/* Any link tapped in here closes the menu. */}
+        <div className="flex-1 overflow-y-auto p-5" onClick={(event) => (event.target as Element).closest("a") && closeMenu()}>
+          <Logo />
+          <nav aria-label="Menu" className="mt-7">
+            <h2 className="text-sm text-muted">Stores</h2>
+            {stores.map((store) => (
+              <Link key={store.slug} href={`/${store.slug}`} className="block py-2 text-xl font-semibold">
+                {store.name}
+              </Link>
+            ))}
+            <h2 className="mt-6 text-sm text-muted">Shop by category</h2>
+            {categories.map((category) => (
+              <CategoryLink key={category} category={category} className="block py-2 text-xl font-semibold">
+                {category}
+              </CategoryLink>
+            ))}
+            <Link href="/#sell" className="button mt-7 w-full">
+              Sell on Beavance
+            </Link>
+          </nav>
+        </div>
+      </Sheet>
     </>
+  );
+}
+
+export function CartBadge({ count }: { count: number }) {
+  return (
+    <span className="absolute left-5 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-live px-1 text-xs font-bold text-white">
+      {count}
+    </span>
   );
 }

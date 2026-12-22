@@ -1,23 +1,55 @@
-import Link from "next/link";
-import { formatCedi, type Product } from "@/lib/products";
-import { Photo } from "./photo";
+"use client";
 
-export function ProductCard({ product }: { product: Product }) {
+import Link from "next/link";
+import { useState } from "react";
+import { formatCedi, getStore, type Product } from "@/lib/catalogue";
+import { Photo } from "./photo";
+import { useShop } from "./shop-context";
+
+type Props = { product: Product; sizes: string; showStore?: boolean };
+
+export function ProductCard({ product, sizes, showStore = false }: Props) {
+  const { setPreview, addToCart } = useShop();
+  const [added, setAdded] = useState(false);
+
+  function add() {
+    // Items with a size or colour need a choice, which the preview asks for.
+    if (product.options) return setPreview(product);
+    addToCart(product.slug, null);
+    setAdded(true);
+    setTimeout(() => setAdded(false), 1800);
+  }
+
   return (
-    <Link href={`/product/${product.slug}`} className="group block">
-      <div className="aspect-[4/5] overflow-hidden rounded-md bg-mist">
-        <Photo
-          name={product.slug}
-          alt=""
-          sizes="(min-width: 1024px) 24vw, (min-width: 768px) 32vw, 48vw"
-          className="zoom"
-        />
-      </div>
-      <div className="mt-3 sm:flex sm:justify-between sm:gap-4">
-        <h3 className="font-medium leading-snug group-hover:underline">{product.name}</h3>
-        <p className="mt-0.5 font-semibold sm:mt-0">{formatCedi(product.price)}</p>
-      </div>
-      <p className="mt-0.5 text-sm text-muted">{product.vendor}</p>
-    </Link>
+    <article>
+      <Link
+        href={`/product/${product.slug}`}
+        className="group block"
+        onClick={(event) => {
+          // Opening in a new tab still goes to the item's own page.
+          if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+          event.preventDefault();
+          setPreview(product);
+        }}
+      >
+        <div className="relative aspect-[4/5] overflow-hidden rounded-lg bg-mist">
+          <Photo name={`${product.slug}-1`} alt="" sizes={sizes} className="zoom" />
+          <span className="absolute bottom-2 left-2 rounded-full bg-ink/80 px-2.5 py-1 text-xs font-medium text-white">
+            {product.photos} photos
+          </span>
+        </div>
+        <h3 className="mt-2.5 truncate text-[1.0625rem] font-medium">{product.name}</h3>
+        <p className="text-xl font-bold tracking-tight">{formatCedi(product.price)}</p>
+        {showStore && <p className="truncate text-sm text-muted">{getStore(product.storeSlug)?.name}</p>}
+      </Link>
+      <button
+        type="button"
+        onClick={add}
+        aria-label={`Add ${product.name} to cart`}
+        className="mt-2.5 h-11 w-full cursor-pointer rounded-full border border-palm font-semibold text-palm hover:bg-palm hover:text-white"
+      >
+        <span aria-live="polite">{added ? "Added" : "Add to cart"}</span>
+      </button>
+    </article>
   );
 }

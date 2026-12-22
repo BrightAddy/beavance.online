@@ -11,10 +11,12 @@ npm run typecheck
 npm run build      # writes the finished site to out/
 ```
 
-- `src/lib/products.ts` holds the sample products and prices, in Ghana cedi.
+- `src/lib/catalogue.ts` holds the sample stores, their items and prices, in Ghana cedi.
+- `src/views/` holds the pages: home, shop, a store and an item. Each store lives at `/<store-name>`.
+- `src/components/shop-context.tsx` holds the cart, which is kept in the shopper's browser.
 - `src/lib/lives.ts` holds the sample lives.
 - `public/photos/` holds the photographs, each in three widths plus a JPEG for link previews of products. Sources are in `PHOTO-CREDITS.md`.
 - `src/app/globals.css` holds the brand colours.
 - `netlify.toml` holds the hosting settings. Netlify reads it automatically.
 
-The products are samples. Vendor sign-up and checkout are not built yet.
+The stores and products are samples. Vendor sign-up and checkout are not built yet.

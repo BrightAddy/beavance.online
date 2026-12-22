@@ -1,41 +1,44 @@
 "use client";
 
-import { useState } from "react";
-import type { Product } from "@/lib/products";
+import { useRef, useState } from "react";
+import { formatCedi, type Product } from "@/lib/catalogue";
+import { useShop } from "./shop-context";
 
-/** Size choice and sharing. Adding to a cart arrives with the full shop. */
-export function BuyBox({ product }: { product: Product }) {
+export function BuyBox({ product, stickyOnPhone }: { product: Product; stickyOnPhone?: boolean }) {
+  const { addToCart, setCartOpen, setPreview } = useShop();
   const [choice, setChoice] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [missing, setMissing] = useState(false);
+  const [added, setAdded] = useState(false);
+  const choices = useRef<HTMLFieldSetElement>(null);
+  const { options } = product;
 
-  async function share() {
-    const url = window.location.href;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: product.name, url });
-        return;
-      }
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
-    } catch {
-      // The person closed the share sheet, or the browser blocked copying.
+  function add() {
+    if (options && !choice) {
+      setMissing(true);
+      choices.current?.scrollIntoView({ block: "center" });
+      return;
     }
+    addToCart(product.slug, choice);
+    setAdded(true);
   }
 
   return (
-    <>
-      {product.options && (
-        <fieldset className="mt-8">
-          <legend className="font-medium">{product.options.label}</legend>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {product.options.values.map((value) => (
+    <div className={stickyOnPhone ? "max-md:contents" : undefined}>
+      {options && (
+        <fieldset ref={choices} aria-describedby={missing ? "choice-missing" : undefined}>
+          <legend className="font-medium">{options.label}</legend>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {options.values.map((value) => (
               <button
                 key={value}
                 type="button"
                 aria-pressed={choice === value}
-                onClick={() => setChoice(value)}
-                className="h-12 min-w-14 cursor-pointer rounded-md border border-line px-4 font-medium hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white"
+                onClick={() => {
+                  setChoice(value);
+                  setMissing(false);
+                  setAdded(false);
+                }}
+                className="h-12 min-w-13 cursor-pointer rounded-md border border-line px-4 font-medium hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white"
               >
                 {value}
               </button>
@@ -43,14 +46,23 @@ export function BuyBox({ product }: { product: Product }) {
           </div>
         </fieldset>
       )}
-      <div className="mt-8 grid grid-cols-[1fr_auto] gap-3">
-        <button type="button" disabled className="h-14 rounded-full bg-mist px-6 text-lg font-semibold text-muted">
-          Buying opens soon
-        </button>
-        <button type="button" onClick={share} className="button h-14 px-8 text-lg">
-          {copied ? "Link copied" : "Share"}
+      <p id="choice-missing" role="alert" className="mt-2 font-medium text-alert empty:hidden">
+        {missing && `Choose a ${options?.label.toLowerCase()} first`}
+      </p>
+      <div className={`mt-1 bg-white py-3 ${stickyOnPhone ? "max-md:sticky max-md:-bottom-6" : ""}`}>
+        <button
+          type="button"
+          onClick={() => {
+            if (!added) return add();
+            setPreview(null);
+            setCartOpen(true);
+          }}
+          className={`button h-14 w-full text-lg ${added ? "bg-ink hover:bg-ink" : ""}`}
+        >
+          {added ? "Added. View cart" : "Add to cart"}
+          {stickyOnPhone && !added && <span className="ml-2 md:hidden">{formatCedi(product.price)}</span>}
         </button>
       </div>
-    </>
+    </div>
   );
 }

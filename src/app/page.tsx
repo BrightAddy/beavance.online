@@ -20,15 +20,11 @@ const sellPoints = [
 export default function Home() {
   return (
     <main>
-      <section className="relative isolate flex min-h-[calc(100svh-15rem)] items-end overflow-hidden bg-ink text-white md:min-h-[min(46rem,calc(100svh-7rem))]">
-        <Photo
-          name="hero"
-          alt=""
-          sizes="100vw"
-          priority
-          className="absolute inset-0 -z-20 object-[70%_30%]"
-        />
-        <div className="absolute inset-0 -z-10 bg-linear-to-t from-ink/85 via-ink/25 to-transparent md:bg-linear-to-r md:from-ink/75 md:via-ink/20" />
+      <section className="relative isolate flex min-h-[calc(100svh-15.500rem)] items-end overflow-hidden bg-cinema text-white md:min-h-[min(48rem,calc(100svh-7rem))] md:items-center">
+        <div className="absolute inset-0 -z-10 md:left-auto md:w-[58%]">
+          <Photo name="hero" alt="" sizes="(min-width: 768px) 58vw, 100vw" priority className="object-top md:object-[50%_20%]" />
+          <div className="absolute inset-0 bg-linear-to-t from-cinema via-cinema/20 via-55% to-transparent md:bg-linear-to-r md:via-transparent md:via-40%" />
+        </div>
         <div className="shell w-full py-10 md:py-16">
           <h1 className="max-w-[11ch] text-[clamp(3.250rem,1.500rem+7.500vw,8rem)] font-bold leading-[0.9] tracking-[-0.05em]">
             Seen it live? Buy it here.
@@ -92,7 +88,7 @@ export default function Home() {
                   name={edit.photo}
                   alt=""
                   sizes="(min-width: 768px) 66vw, 100vw"
-                  className="zoom absolute inset-0 -z-20"
+                  className="zoom absolute inset-0 -z-20 object-[50%_22%]"
                 />
                 <span className="absolute inset-0 -z-10 bg-linear-to-t from-ink/70 to-transparent to-60%" />
                 <span className="title font-display">{edit.category}</span>
@@ -110,7 +106,7 @@ export default function Home() {
       <section id="sell" className="bg-palm text-white">
         <div className="grid lg:grid-cols-2">
           <div className="aspect-[4/3] bg-palm-deep lg:aspect-auto lg:min-h-[44rem]">
-            <Photo name="sell" alt="Shop owner standing among their goods" sizes="(min-width: 1024px) 50vw, 100vw" />
+            <Photo name="sell" alt="Vendor arranging folded wax print fabric at a stall" sizes="(min-width: 1024px) 50vw, 100vw" />
           </div>
           <div className="self-center px-4 py-14 sm:px-6 lg:px-16 xl:px-24">
             <h2 className="title">You go live. We keep the shop open.</h2>

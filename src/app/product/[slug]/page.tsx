@@ -5,7 +5,7 @@ import { BuyBox } from "@/components/buy-box";
 import { CategoryLink } from "@/components/category-link";
 import { Photo } from "@/components/photo";
 import { ProductCard } from "@/components/product-card";
-import { photoUrl } from "@/lib/photos";
+import { shareUrl } from "@/lib/photos";
 import { formatCedi, getProduct, products } from "@/lib/products";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: { canonical: `/product/${product.slug}` },
     // Sample items should not turn up in search results.
     robots: { index: false },
-    openGraph: { title, description: product.description, images: [photoUrl(product.slug, 960)] },
+    openGraph: { title, description: product.description, images: [{ url: shareUrl(product.slug), width: 960, height: 1200 }] },
   };
 }
 
@@ -43,7 +43,7 @@ export default async function ProductPage({ params }: Props) {
     <main>
       <div className="lg:grid lg:grid-cols-[1.250fr_1fr]">
         <div className="aspect-[4/5] overflow-hidden bg-mist lg:sticky lg:top-[4.250rem] lg:aspect-auto lg:h-[calc(100svh-4.250rem)]">
-          <Photo name={product.slug} alt={product.name} sizes="(min-width: 1024px) 56vw, 100vw" priority />
+          <Photo name={product.slug} alt={product.name} sizes="(min-width: 1024px) 56vw, 100vw" priority className="lg:object-[50%_20%]" />
         </div>
         <div className="px-4 py-8 sm:px-6 lg:px-14 lg:py-16 xl:px-20">
           <nav aria-label="Breadcrumb" className="text-muted">

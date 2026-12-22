@@ -12,8 +12,8 @@ export type Live = {
 
 // Sample lives, shown until vendors connect their own.
 export const lives: Live[] = [
-  { photo: "live-dress", alt: "Vendor showing clothes from a rail", vendor: "Ama's Closet", platform: "TikTok", productSlug: "wax-print-dress" },
-  { photo: "live-shoes", alt: "Sneakers held up to the camera", vendor: "Kofi Kicks", platform: "TikTok", productSlug: "white-sneakers" },
-  { photo: "live-beauty", alt: "Vendor applying cream to skin", vendor: "Tamale Naturals", platform: "Facebook", productSlug: "shea-butter" },
-  { photo: "live-bags", alt: "Leather bag carried on the shoulder", vendor: "Osu Leather", platform: "Instagram", productSlug: "leather-tote" },
+  { photo: "live-dress", alt: "Vendor leaning on a rail of linen clothes", vendor: "Ama's Closet", platform: "TikTok", productSlug: "linen-dress" },
+  { photo: "live-beauty", alt: "Cream being rubbed into the back of a hand", vendor: "Tamale Naturals", platform: "Facebook", productSlug: "shea-butter" },
+  { photo: "live-bags", alt: "Brown leather satchel worn over a green coat", vendor: "Osu Leather", platform: "Instagram", productSlug: "leather-satchel" },
+  { photo: "live-sandals", alt: "Rows of leather sandals laid out for sale", vendor: "Kofi Kicks", platform: "TikTok", productSlug: "leather-sandals" },
 ];

@@ -12,11 +12,12 @@ export function LogoMark({ className = "" }: { className?: string }) {
   );
 }
 
+/** The mark stands in for the first letter of the name. */
 export function Logo() {
   return (
-    <span className="inline-flex items-center gap-2">
-      <LogoMark className="h-7 w-auto" />
-      <span className="font-display text-[1.625rem] font-bold leading-none tracking-[-0.045em]">beavance</span>
+    <span className="inline-flex items-end">
+      <LogoMark className="h-[1.875rem] w-auto" />
+      <span className="font-display -ml-0.5 text-[2rem] font-bold leading-[0.780] tracking-[-0.04em]">eavance</span>
     </span>
   );
 }

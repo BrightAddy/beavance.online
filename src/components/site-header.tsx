@@ -8,7 +8,7 @@ export function SiteHeader() {
   return (
     <>
       <p className="bg-ink px-4 py-2 text-center text-sm text-white">
-        Opening soon in Ghana. Items and shops shown are samples.
+        Opening soon. Items and shops are samples.
       </p>
       <header className="sticky top-0 z-30 border-b border-line bg-white">
         <div className="shell flex flex-wrap items-center gap-x-8 gap-y-3 py-3 lg:flex-nowrap">

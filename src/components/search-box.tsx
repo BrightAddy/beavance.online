@@ -1,9 +1,11 @@
 "use client";
 
-import { useSearch } from "./search-context";
+import { useRouter } from "next/navigation";
+import { useShop } from "./shop-context";
 
 export function SearchBox() {
-  const { query, setQuery } = useSearch();
+  const { query, setQuery, setFilter } = useShop();
+  const router = useRouter();
 
   return (
     <form
@@ -11,14 +13,15 @@ export function SearchBox() {
       className="relative w-full"
       onSubmit={(event) => {
         event.preventDefault();
-        document.getElementById("shop")?.scrollIntoView();
+        setFilter("All");
+        router.push("/#shop");
       }}
     >
       <svg
         viewBox="0 0 20 20"
-        className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 stroke-muted"
+        className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 stroke-ink"
         fill="none"
-        strokeWidth="1.800"
+        strokeWidth="1.600"
         strokeLinecap="round"
         aria-hidden="true"
       >
@@ -26,13 +29,14 @@ export function SearchBox() {
         <path d="m13.200 13.200 3.800 3.800" />
       </svg>
       <input
+        id="search"
         type="search"
         enterKeyHint="search"
-        aria-label="Search products"
-        placeholder="Search products"
+        aria-label="Search products and shops"
+        placeholder="Search products and shops"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        className="h-11 w-full rounded-lg border border-line bg-mist pl-11 pr-3 text-base placeholder:text-muted"
+        className="h-11 w-full rounded-full bg-mist pl-12 pr-4 text-base placeholder:text-muted"
       />
     </form>
   );

@@ -1,28 +1,166 @@
-export const categories = ["Fashion", "Bags & shoes", "Beauty", "Electronics", "Home"] as const;
+export const categories = ["Fashion", "Bags", "Shoes", "Beauty", "Accessories", "Home"] as const;
 
 export type Category = (typeof categories)[number];
+
+export type Platform = "Facebook" | "Instagram" | "TikTok";
 
 export type Product = {
   slug: string;
   name: string;
-  detail: string;
   category: Category;
   /** Price in Ghana cedi. */
   price: number;
-  shownOn: "Facebook" | "Instagram" | "TikTok";
+  vendor: string;
+  city: string;
+  shownOn: Platform;
+  description: string;
+  details: string[];
+  options?: { label: string; values: string[] };
 };
 
-// Sample items, shown until real vendors list their own.
+// Sample items, shown until real vendors list their own. Each photo is public/photos/<slug>-<width>.webp.
 export const products: Product[] = [
-  { slug: "dress", name: "Kente-print midi dress", detail: "Sizes 8 to 18", category: "Fashion", price: 380, shownOn: "TikTok" },
-  { slug: "tote", name: "Leather tote bag", detail: "Tan, fits a 13-inch laptop", category: "Bags & shoes", price: 290, shownOn: "Instagram" },
-  { slug: "shea", name: "Raw shea butter", detail: "500 g jar", category: "Beauty", price: 60, shownOn: "Facebook" },
-  { slug: "earbuds", name: "Wireless earbuds", detail: "With charging case", category: "Electronics", price: 220, shownOn: "TikTok" },
-  { slug: "sneakers", name: "Low-top sneakers", detail: "Sizes 38 to 45", category: "Bags & shoes", price: 450, shownOn: "Instagram" },
-  { slug: "blender", name: "Kitchen blender", detail: "1.5 litre jug", category: "Home", price: 520, shownOn: "Facebook" },
-  { slug: "beads", name: "Glass bead bracelets", detail: "Set of three", category: "Fashion", price: 45, shownOn: "TikTok" },
-  { slug: "watch", name: "Smart watch", detail: "Silicone strap", category: "Electronics", price: 340, shownOn: "Instagram" },
+  {
+    slug: "wax-print-dress",
+    name: "Wax print dress",
+    category: "Fashion",
+    price: 380,
+    vendor: "Ama's Closet",
+    city: "Accra",
+    shownOn: "TikTok",
+    description: "A bright wax print dress, cut to move. Dress it up for a wedding or wear it with flat sandals.",
+    details: ["Cotton wax print", "Lined bodice", "Wash cold, dry in shade"],
+    options: { label: "Size", values: ["8", "10", "12", "14", "16"] },
+  },
+  {
+    slug: "leather-tote",
+    name: "Leather tote",
+    category: "Bags",
+    price: 640,
+    vendor: "Osu Leather",
+    city: "Accra",
+    shownOn: "Instagram",
+    description: "A roomy everyday bag in soft leather that looks better the more you carry it.",
+    details: ["Full leather", "Fits a 13-inch laptop", "Inside zip pocket"],
+  },
+  {
+    slug: "white-sneakers",
+    name: "White low-top sneakers",
+    category: "Shoes",
+    price: 450,
+    vendor: "Kofi Kicks",
+    city: "Kumasi",
+    shownOn: "TikTok",
+    description: "Clean, simple sneakers that go with everything you already own.",
+    details: ["Cushioned sole", "Lace-up", "Wipe clean"],
+    options: { label: "Size", values: ["39", "40", "41", "42", "43", "44"] },
+  },
+  {
+    slug: "shea-butter",
+    name: "Whipped shea butter",
+    category: "Beauty",
+    price: 85,
+    vendor: "Tamale Naturals",
+    city: "Tamale",
+    shownOn: "Facebook",
+    description: "Unrefined shea, whipped until light. A little goes a long way on skin and hair.",
+    details: ["250 g jar", "Unrefined shea", "No added scent"],
+  },
+  {
+    slug: "gold-hoops",
+    name: "Gold-tone hoops",
+    category: "Accessories",
+    price: 120,
+    vendor: "Ama's Closet",
+    city: "Accra",
+    shownOn: "Instagram",
+    description: "Light hoops you can wear all day, from the office to the evening.",
+    details: ["Gold-tone finish", "Hinged clasp", "Sold as a pair"],
+  },
+  {
+    slug: "woven-basket",
+    name: "Bolga basket",
+    category: "Home",
+    price: 210,
+    vendor: "Bolga Weave",
+    city: "Bolgatanga",
+    shownOn: "Facebook",
+    description: "Woven by hand from elephant grass. Take it to the market or keep it by the sofa.",
+    details: ["Elephant grass", "Leather-wrapped handle", "Each one is slightly different"],
+  },
+  {
+    slug: "wrist-watch",
+    name: "Classic wrist watch",
+    category: "Accessories",
+    price: 520,
+    vendor: "Kofi Kicks",
+    city: "Kumasi",
+    shownOn: "TikTok",
+    description: "A plain dial and a slim strap. The watch you stop noticing, in a good way.",
+    details: ["Quartz movement", "Adjustable strap", "Splash resistant"],
+  },
+  {
+    slug: "eau-de-parfum",
+    name: "Eau de parfum",
+    category: "Beauty",
+    price: 350,
+    vendor: "Scent House",
+    city: "Accra",
+    shownOn: "Instagram",
+    description: "A warm evening scent in a heavy glass bottle.",
+    details: ["50 ml", "Spray bottle", "Sealed box"],
+  },
+  {
+    slug: "linen-shirt",
+    name: "Linen shirt",
+    category: "Fashion",
+    price: 290,
+    vendor: "Ama's Closet",
+    city: "Accra",
+    shownOn: "Facebook",
+    description: "Loose, breathable linen made for hot afternoons.",
+    details: ["Pure linen", "Relaxed fit", "Wash warm"],
+    options: { label: "Size", values: ["S", "M", "L", "XL"] },
+  },
+  {
+    slug: "sunglasses",
+    name: "Everyday sunglasses",
+    category: "Accessories",
+    price: 160,
+    vendor: "Scent House",
+    city: "Accra",
+    shownOn: "TikTok",
+    description: "A shape that suits most faces, with lenses dark enough for noon in Accra.",
+    details: ["Tinted lenses", "Light frame", "Case included"],
+  },
+  {
+    slug: "leather-sandals",
+    name: "Leather sandals",
+    category: "Shoes",
+    price: 240,
+    vendor: "Osu Leather",
+    city: "Accra",
+    shownOn: "Instagram",
+    description: "Hand-cut leather sandals with a soft footbed.",
+    details: ["Leather upper", "Rubber sole", "Stitched by hand"],
+    options: { label: "Size", values: ["38", "39", "40", "41", "42", "43"] },
+  },
+  {
+    slug: "stoneware-bowls",
+    name: "Stoneware bowls",
+    category: "Home",
+    price: 260,
+    vendor: "Bolga Weave",
+    city: "Bolgatanga",
+    shownOn: "Facebook",
+    description: "Four sturdy bowls, right for soup, waakye or fruit.",
+    details: ["Set of four", "Glazed stoneware", "Safe in the microwave"],
+  },
 ];
+
+export function getProduct(slug: string) {
+  return products.find((product) => product.slug === slug);
+}
 
 export function formatCedi(amount: number) {
   return `GH₵${amount.toLocaleString("en-GH")}`;

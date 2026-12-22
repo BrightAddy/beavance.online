@@ -1,28 +1,35 @@
+import Link from "next/link";
+import { categories } from "@/lib/products";
+import { CategoryLink } from "./category-link";
 import { Logo } from "./logo";
 import { SearchBox } from "./search-box";
 
 export function SiteHeader() {
   return (
-    <header className="border-b border-line bg-white md:sticky md:top-0 md:z-20">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3 sm:px-6 lg:px-8">
-        <a href="#top" aria-label="Beavance home" className="rounded-lg">
-          <Logo />
-        </a>
-        <div className="order-last w-full md:order-none md:w-auto md:max-w-md md:flex-1">
-          <SearchBox />
+    <>
+      <p className="bg-ink px-4 py-2 text-center text-sm text-white">
+        Opening soon in Ghana. Items and shops shown are samples.
+      </p>
+      <header className="sticky top-0 z-30 border-b border-line bg-white">
+        <div className="shell flex flex-wrap items-center gap-x-8 gap-y-3 py-3 lg:flex-nowrap">
+          <Link href="/" aria-label="Beavance home">
+            <Logo />
+          </Link>
+          <nav aria-label="Categories" className="hidden items-center gap-6 lg:flex">
+            {categories.map((category) => (
+              <CategoryLink key={category} category={category} className="py-2.5 font-medium hover:text-palm">
+                {category}
+              </CategoryLink>
+            ))}
+          </nav>
+          <Link href="/#sell" className="ml-auto py-2.5 font-medium hover:text-palm lg:order-last lg:ml-0 lg:shrink-0">
+            Sell on Beavance
+          </Link>
+          <div className="w-full lg:ml-auto lg:max-w-xs">
+            <SearchBox />
+          </div>
         </div>
-        <nav aria-label="Main" className="ml-auto flex items-center gap-1 text-[0.9375rem] font-medium">
-          <a href="#shop" className="hidden rounded-lg px-3 py-2.5 hover:bg-mist sm:block">
-            Shop
-          </a>
-          <a href="#how-it-works" className="hidden rounded-lg px-3 py-2.5 hover:bg-mist sm:block">
-            How it works
-          </a>
-          <a href="#sell" className="rounded-lg bg-pine px-4 py-2.5 text-white hover:bg-pine-deep sm:ml-2">
-            Sell
-          </a>
-        </nav>
-      </div>
-    </header>
+      </header>
+    </>
   );
 }

@@ -1,120 +1,131 @@
-import { LivePreview } from "@/components/live-preview";
-import { Logo } from "@/components/logo";
-import { ProductBrowser } from "@/components/product-browser";
-import { SearchProvider } from "@/components/search-context";
-import { SiteHeader } from "@/components/site-header";
+import Link from "next/link";
+import { CategoryLink } from "@/components/category-link";
+import { Photo } from "@/components/photo";
+import { ProductList } from "@/components/product-list";
+import { lives } from "@/lib/lives";
+import { formatCedi, getProduct } from "@/lib/products";
 
-const steps = [
-  { title: "Watch the live", text: "Follow vendors you like on Facebook, Instagram or TikTok, as you do now." },
-  { title: "Find the item here", text: "Everything they show is listed on Beavance with its price, sizes and photos." },
-  { title: "Order in a few taps", text: "Buy it on Beavance instead of sending a message and waiting for a reply." },
-];
+const edits = [
+  { category: "Fashion", photo: "edit-fashion", className: "col-span-2 aspect-[4/3] md:row-span-2 md:aspect-auto" },
+  { category: "Beauty", photo: "edit-beauty", className: "aspect-[3/4] md:aspect-[4/3]" },
+  { category: "Home", photo: "edit-home", className: "aspect-[3/4] md:aspect-[4/3]" },
+] as const;
 
-const vendorPoints = [
-  { title: "One shop for every live", text: "Share a single link, whichever app you go live on." },
-  { title: "Clear prices in cedis", text: "Buyers see the price and sizes without asking in the comments." },
-  { title: "Orders in one list", text: "No more searching through comments and messages to see who wants what." },
+const sellPoints = [
+  { title: "One link for every live", text: "Put your shop link in your bio and say it on air, whichever app you use." },
+  { title: "Prices people can see", text: "Sizes, stock and cedi prices are on the page, so nobody has to ask in the comments." },
+  { title: "Orders in one list", text: "Stop scrolling through messages to work out who wanted what." },
 ];
 
 export default function Home() {
   return (
-    <SearchProvider>
-      <div id="top">
-        <SiteHeader />
+    <main>
+      <section className="relative isolate flex min-h-[calc(100svh-15rem)] items-end overflow-hidden bg-ink text-white md:min-h-[min(46rem,calc(100svh-7rem))]">
+        <Photo
+          name="hero"
+          alt=""
+          sizes="100vw"
+          priority
+          className="absolute inset-0 -z-20 object-[70%_30%]"
+        />
+        <div className="absolute inset-0 -z-10 bg-linear-to-t from-ink/85 via-ink/25 to-transparent md:bg-linear-to-r md:from-ink/75 md:via-ink/20" />
+        <div className="shell w-full py-10 md:py-16">
+          <h1 className="max-w-[11ch] text-[clamp(3.250rem,1.500rem+7.500vw,8rem)] font-bold leading-[0.9] tracking-[-0.05em]">
+            Seen it live? Buy it here.
+          </h1>
+          <p className="mt-5 max-w-md text-lg leading-snug md:text-xl">
+            The best of Ghana’s Facebook, Instagram and TikTok sellers, in one shop.
+          </p>
+          <Link href="/#shop" className="button mt-7 h-14 bg-white px-9 text-lg text-ink hover:bg-mist">
+            Shop now
+          </Link>
+        </div>
+      </section>
 
-        <main>
-          <section className="bg-pine-deep text-white">
-            <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.25fr_1fr] lg:gap-16 lg:px-8 lg:py-20">
-              <div>
-                <h1 className="text-[2.625rem] font-semibold leading-[1.05] tracking-[-0.03em] sm:text-6xl lg:text-7xl">
-                  Shop Ghana’s live sales in one place
-                </h1>
-                <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/85">
-                  Vendors go live on Facebook, Instagram and TikTok. Beavance is where you find what they showed, see
-                  the price in cedis and buy it.
-                </p>
-                <div className="mt-8 flex flex-wrap gap-3 font-semibold">
-                  <a href="#shop" className="rounded-lg bg-marigold px-6 py-3.5 text-ink hover:bg-white">
-                    Browse the shop
-                  </a>
-                  <a href="#sell" className="rounded-lg border border-white/40 px-6 py-3.5 hover:border-white">
-                    Sell on Beavance
-                  </a>
-                </div>
-                <p className="mt-6 text-white/85">Opening soon in Ghana.</p>
-              </div>
-              <LivePreview />
-            </div>
-          </section>
+      <section id="lives" className="py-14 lg:py-24">
+        <div className="shell">
+          <h2 className="title">Shop the lives</h2>
+        </div>
+        <ul className="shell mt-7 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto [scrollbar-width:none] sm:gap-5 lg:mt-10 lg:grid lg:grid-cols-4">
+          {lives.map((live) => {
+            const product = getProduct(live.productSlug)!;
+            return (
+              <li key={live.photo} className="w-[68vw] max-w-80 shrink-0 snap-start lg:w-auto lg:max-w-none">
+                <Link
+                  href={`/product/${product.slug}`}
+                  className="group relative isolate flex aspect-[9/15] flex-col justify-between overflow-hidden rounded-md bg-mist p-3"
+                >
+                  <Photo
+                    name={live.photo}
+                    alt={live.alt}
+                    sizes="(min-width: 1024px) 24vw, 68vw"
+                    className="zoom absolute inset-0 -z-10"
+                  />
+                  <span className="self-start rounded-full bg-ink/80 px-3 py-1.5 text-sm font-medium text-white">
+                    {live.vendor} on {live.platform}
+                  </span>
+                  <span className="flex items-center gap-3 rounded-md bg-white p-2">
+                    <span className="size-14 shrink-0 overflow-hidden rounded-sm bg-mist">
+                      <Photo name={product.slug} alt="" sizes="56px" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium">{product.name}</span>
+                      <span className="block font-semibold">{formatCedi(product.price)}</span>
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
 
-          <section id="shop" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-            <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">Seen on live</h2>
-            <p className="mt-3 max-w-2xl text-muted">
-              These are sample items that show how the shop will look. Buying opens when our first vendors join.
-            </p>
-            <ProductBrowser />
-          </section>
+      <section aria-label="Shop by category" className="shell">
+        <ul className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3">
+          {edits.map((edit) => (
+            <li key={edit.category} className={edit.className}>
+              <CategoryLink
+                category={edit.category}
+                className="group relative isolate flex size-full items-end overflow-hidden rounded-md bg-ink p-5 text-white lg:p-8"
+              >
+                <Photo
+                  name={edit.photo}
+                  alt=""
+                  sizes="(min-width: 768px) 66vw, 100vw"
+                  className="zoom absolute inset-0 -z-20"
+                />
+                <span className="absolute inset-0 -z-10 bg-linear-to-t from-ink/70 to-transparent to-60%" />
+                <span className="title font-display">{edit.category}</span>
+              </CategoryLink>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-          <section id="how-it-works" className="bg-mist">
-            <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-              <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">How buying will work</h2>
-              <ol className="mt-10 grid gap-8 md:grid-cols-3 md:gap-10">
-                {steps.map((step, index) => (
-                  <li key={step.title} className="border-t-2 border-pine pt-5">
-                    <h3 className="text-xl font-semibold">
-                      {index + 1}. {step.title}
-                    </h3>
-                    <p className="mt-2 leading-relaxed text-muted">{step.text}</p>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </section>
+      <section id="shop" className="shell py-14 lg:py-24">
+        <h2 className="title">New in the shop</h2>
+        <ProductList />
+      </section>
 
-          <section id="sell" className="bg-marigold">
-            <div className="mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:px-8 lg:py-24">
-              <div>
-                <h2 className="text-4xl font-semibold leading-[1.08] tracking-[-0.025em] sm:text-5xl">
-                  You run the live. Beavance keeps the orders.
-                </h2>
-                <p className="mt-5 max-w-lg text-lg leading-relaxed">
-                  We are building a shop for vendors who already sell on social media and want an easier way to take
-                  orders.
-                </p>
-                <p className="mt-6 text-lg font-semibold">
-                  Vendor sign-up opens soon
-                </p>
-              </div>
-              <ul className="divide-y divide-ink/25 self-center">
-                {vendorPoints.map((point) => (
-                  <li key={point.title} className="py-5 first:pt-0 last:pb-0">
-                    <h3 className="text-xl font-semibold">{point.title}</h3>
-                    <p className="mt-1 leading-relaxed">{point.text}</p>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </section>
-        </main>
-
-        <footer className="bg-ink text-white">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-8 gap-y-6 px-4 py-10 sm:px-6 lg:px-8">
-            <Logo inverted />
-            <nav aria-label="Footer" className="-mx-3 flex flex-wrap">
-              <a href="#shop" className="px-3 py-2.5 hover:underline">
-                Shop
-              </a>
-              <a href="#how-it-works" className="px-3 py-2.5 hover:underline">
-                How it works
-              </a>
-              <a href="#sell" className="px-3 py-2.5 hover:underline">
-                Sell
-              </a>
-            </nav>
-            <p className="w-full text-sm text-white/75">© 2026 Beavance. Made for Ghana.</p>
+      <section id="sell" className="bg-palm text-white">
+        <div className="grid lg:grid-cols-2">
+          <div className="aspect-[4/3] bg-palm-deep lg:aspect-auto lg:min-h-[44rem]">
+            <Photo name="sell" alt="Shop owner standing among their goods" sizes="(min-width: 1024px) 50vw, 100vw" />
           </div>
-        </footer>
-      </div>
-    </SearchProvider>
+          <div className="self-center px-4 py-14 sm:px-6 lg:px-16 xl:px-24">
+            <h2 className="title">You go live. We keep the shop open.</h2>
+            <ul className="mt-9 max-w-xl divide-y divide-white/25">
+              {sellPoints.map((point) => (
+                <li key={point.title} className="py-5">
+                  <h3 className="text-xl font-semibold">{point.title}</h3>
+                  <p className="mt-1 text-lg leading-snug text-white/85">{point.text}</p>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-6 text-lg font-semibold">Vendor sign-up opens soon.</p>
+          </div>
+        </div>
+      </section>
+    </main>
   );
 }

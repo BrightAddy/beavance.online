@@ -1,6 +1,7 @@
 "use client";
 
-import { formatCedi, getProduct, stores } from "@/lib/catalogue";
+import Link from "next/link";
+import { formatCedi, getProduct, storeAddress, stores } from "@/lib/catalogue";
 import { Photo } from "./photo";
 import { Sheet } from "./sheet";
 import { useShop } from "./shop-context";
@@ -10,6 +11,7 @@ const step = "grid size-11 cursor-pointer place-items-center text-xl font-medium
 export function Cart() {
   const { cart, cartOpen, setCartOpen, setQuantity } = useShop();
   const items = cart.map((line) => ({ line, product: getProduct(line.slug)! }));
+  const storeCount = new Set(items.map(({ product }) => product.storeSlug)).size;
   const total = items.reduce((sum, { line, product }) => sum + product.price * line.quantity, 0);
 
   return (
@@ -30,7 +32,12 @@ export function Cart() {
               if (fromStore.length === 0) return null;
               return (
                 <section key={store.slug} className="border-b border-line py-5 last:border-0">
-                  <h3 className="font-semibold">{store.name}</h3>
+                  <h3 className="text-lg font-semibold leading-tight">
+                    <Link href={`/${store.slug}`} onClick={() => setCartOpen(false)} className="hover:underline">
+                      {store.name}
+                    </Link>
+                  </h3>
+                  <p className="text-sm text-muted">Sent from {storeAddress(store)}</p>
                   <ul>
                     {fromStore.map(({ line, product }) => (
                       <li key={`${line.slug}-${line.option}`} className="mt-4 flex gap-4">
@@ -74,7 +81,11 @@ export function Cart() {
               <span>Total</span>
               <span>{formatCedi(total)}</span>
             </p>
-            <p className="mt-1 text-sm text-muted">Delivery is not included.</p>
+            <p className="mt-1 text-sm text-muted">
+              {storeCount > 1
+                ? `One payment, ${storeCount} deliveries. Each store sends its own items. Delivery fees are extra.`
+                : "Delivery fee is extra."}
+            </p>
             <button type="button" disabled className="mt-4 h-14 w-full rounded-full bg-mist text-lg font-semibold text-muted">
               Checkout opens soon
             </button>

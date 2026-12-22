@@ -12,6 +12,9 @@ type Shop = {
   setQuery: (query: string) => void;
   filter: Filter;
   setFilter: (filter: Filter) => void;
+  /** Only show stores in this area, such as Circle. Empty for all of Ghana. */
+  place: string;
+  setPlace: (place: string) => void;
   /** The item open in the quick preview. */
   preview: Product | null;
   setPreview: (product: Product | null) => void;
@@ -45,6 +48,7 @@ const sameLine = (a: CartLine, b: CartLine) => a.slug === b.slug && a.option ===
 export function ShopProvider({ children }: { children: React.ReactNode }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("All");
+  const [place, setPlace] = useState("");
   const [preview, setPreview] = useState<Product | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   // null until the saved cart has been read, so an empty cart never overwrites it.
@@ -77,6 +81,8 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       setQuery,
       filter,
       setFilter,
+      place,
+      setPlace,
       preview,
       setPreview,
       cart,
@@ -97,7 +103,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
             : current.filter((line) => !sameLine(line, target)),
         ),
     };
-  }, [query, filter, preview, cartOpen, lines, change]);
+  }, [query, filter, place, preview, cartOpen, lines, change]);
 
   return <ShopContext value={value}>{children}</ShopContext>;
 }

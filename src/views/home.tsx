@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { AreaSelect } from "@/components/area-select";
 import { LiveCard } from "@/components/live-card";
 import { Photo } from "@/components/photo";
+import { ProductGrid } from "@/components/product-grid";
 import { SearchBox } from "@/components/search-box";
-import { StoreRow } from "@/components/store-row";
-import { getStoreProducts, stores } from "@/lib/catalogue";
+import { StoreCard } from "@/components/store-card";
+import { mixedProducts, stores } from "@/lib/catalogue";
 import { lives } from "@/lib/lives";
 
 const sellPoints = [
@@ -12,68 +14,77 @@ const sellPoints = [
   { title: "Orders in one list", text: "Stop scrolling through messages to work out who wanted what." },
 ];
 
+/** How many products show before the first break in the page. */
+const firstShelf = 12;
+
 export function HomeView() {
   return (
     <main>
-      <div className="shell py-3 lg:hidden">
+      <div className="shell pt-3 lg:hidden">
         <SearchBox />
       </div>
-      <section className="relative isolate flex min-h-[min(34rem,calc(100svh-19rem))] items-end overflow-hidden bg-cinema text-white md:min-h-[min(42rem,calc(100svh-9rem))] md:items-center">
+      <section aria-labelledby="products-title" className="shell pt-4 lg:pt-8">
+        <div className="mb-3 flex items-center justify-between gap-4 lg:mb-6">
+          <h1 id="products-title" className="heading">
+            Shop every store
+          </h1>
+          <AreaSelect />
+        </div>
+        <ProductGrid products={mixedProducts.slice(0, firstShelf)} showStore first />
+      </section>
+
+      <section className="relative isolate mt-10 flex min-h-[30rem] items-end overflow-hidden bg-cinema text-white md:min-h-[34rem] md:items-center lg:mt-16">
         <div className="absolute inset-0 -z-10 md:left-auto md:w-[58%]">
-          <Photo name="hero" alt="" sizes="(min-width: 768px) 58vw, 100vw" priority className="object-top md:object-[50%_20%]" />
+          <Photo name="hero" alt="" sizes="(min-width: 768px) 58vw, 100vw" className="object-top md:object-[50%_20%]" />
           <div className="absolute inset-0 bg-linear-to-t from-cinema via-cinema/20 via-55% to-transparent md:bg-linear-to-r md:via-transparent md:via-40%" />
         </div>
         <div className="shell w-full py-7 md:py-16">
-          <h1 className="max-w-[11ch] text-[clamp(3rem,1.500rem+7.500vw,8rem)] font-bold leading-[0.9] tracking-[-0.05em]">
+          <h2 className="max-w-[11ch] text-[clamp(3rem,1.500rem+6vw,6.500rem)] font-bold leading-[0.9] tracking-[-0.05em]">
             Seen it live? Buy it here.
-          </h1>
+          </h2>
           <p className="mt-4 max-w-md text-lg leading-snug md:text-xl">
             The best of Ghana’s Facebook, Instagram and TikTok sellers, in one place.
           </p>
-          <Link href="/#stores" className="button mt-5 h-14 bg-white px-9 text-lg text-ink hover:bg-mist">
-            See the stores
-          </Link>
         </div>
       </section>
 
-      <section id="stores" aria-labelledby="stores-title" className="pt-8 lg:pt-14">
-        <h2 id="stores-title" className="title shell">
-          Stores
-        </h2>
-        <ul className="shell mt-5 flex gap-4 overflow-x-auto [scrollbar-width:none] lg:gap-10">
-          {stores.map((store) => (
-            <li key={store.slug} className="shrink-0">
-              <Link href={`/${store.slug}`} className="group block w-21 text-center lg:w-32">
-                <span className="block aspect-square overflow-hidden rounded-full border-2 border-white bg-mist ring-2 ring-palm">
-                  <Photo name={`${getStoreProducts(store.slug)[0].slug}-1`} alt="" sizes="128px" className="zoom" />
-                </span>
-                <span className="mt-2.5 block text-sm font-medium leading-tight lg:text-base">{store.name}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {stores.slice(0, 3).map((store) => (
-        <StoreRow key={store.slug} store={store} />
-      ))}
-
-      <section id="lives" className="mt-14 bg-ink py-12 text-white lg:mt-24 lg:py-20">
-        <h2 className="title shell">Shop the lives</h2>
-        <ul className="shell mt-6 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto [scrollbar-width:none] sm:scroll-px-6 sm:gap-5 lg:mt-10 lg:grid lg:grid-cols-4">
+      <section id="lives" className="bg-ink py-10 text-white lg:py-16">
+        <h2 className="heading shell">Shop the lives</h2>
+        <ul className="shell mt-5 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto [scrollbar-width:none] sm:scroll-px-6 sm:gap-5 lg:mt-8 lg:grid lg:grid-cols-4">
           {lives.map((live) => (
-            <li key={live.photo} className="w-[68vw] max-w-80 shrink-0 snap-start lg:w-auto lg:max-w-none">
+            <li key={live.photo} className="w-[62vw] max-w-72 shrink-0 snap-start lg:w-auto lg:max-w-none">
               <LiveCard live={live} />
             </li>
           ))}
         </ul>
       </section>
 
-      {stores.slice(3).map((store) => (
-        <StoreRow key={store.slug} store={store} />
-      ))}
+      <section id="stores" aria-labelledby="stores-title" className="pt-10 lg:pt-16">
+        <div className="shell flex items-center justify-between gap-4">
+          <h2 id="stores-title" className="heading">
+            Stores
+          </h2>
+          <Link href="/stores" className="py-2 font-medium underline underline-offset-4">
+            All stores
+          </Link>
+        </div>
+        <ul className="shell mt-3 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto [scrollbar-width:none] sm:scroll-px-6 sm:gap-4 lg:mt-6 lg:grid lg:grid-cols-4">
+          {stores.slice(0, 4).map((store) => (
+            <li key={store.slug} className="w-[78vw] max-w-80 shrink-0 snap-start lg:w-auto lg:max-w-none">
+              <StoreCard store={store} />
+            </li>
+          ))}
+        </ul>
+      </section>
 
-      <section id="sell" className="mt-14 grid bg-palm text-white lg:mt-24 lg:grid-cols-2">
+      <section aria-labelledby="more-title" className="shell pt-10 lg:pt-16">
+        <h2 id="more-title" className="heading mb-4 lg:mb-6">
+          More products
+        </h2>
+        <ProductGrid products={mixedProducts.slice(firstShelf)} showStore />
+      </section>
+
+      <section id="sell" className="mt-12 grid bg-palm text-white lg:mt-20 lg:grid-cols-2">
         <div className="aspect-[4/3] bg-palm-deep lg:aspect-auto lg:min-h-[44rem]">
           <Photo
             name="sell"

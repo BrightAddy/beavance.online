@@ -63,6 +63,13 @@ h2 {
   line-height: 1.02;
 }
 
+@utility heading {
+  font-size: clamp(1.500rem, 1.300rem + 0.900vw, 2.125rem);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
 @utility button {
   display: inline-flex;
   min-height: 3rem;

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { categories, stores } from "@/lib/catalogue";
+import { categories } from "@/lib/catalogue";
 import { CategoryLink } from "./category-link";
 import { Icon } from "./icons";
 import { Logo } from "./logo";
@@ -10,7 +10,7 @@ import { SearchBox } from "./search-box";
 import { Sheet } from "./sheet";
 import { useShop } from "./shop-context";
 
-const tab = "flex h-12 shrink-0 items-center px-3.5 font-medium hover:underline hover:underline-offset-8";
+const tab = "flex h-12 shrink-0 items-center px-3.5 font-medium border-b-3 border-transparent hover:border-white/50 aria-[current=true]:border-white";
 
 export function SiteHeader() {
   const { cartCount, setCartOpen } = useShop();
@@ -52,7 +52,10 @@ export function SiteHeader() {
         </div>
         <nav aria-label="Main" className="bg-palm text-white">
           <div className="shell flex overflow-x-auto [scrollbar-width:none]">
-            <Link href="/#stores" className={`${tab} -ml-3.5 font-bold`}>
+            <CategoryLink category="All" className={`${tab} -ml-3.5`}>
+              All
+            </CategoryLink>
+            <Link href="/stores" className={tab}>
               Stores
             </Link>
             <Link href="/#lives" className={tab}>
@@ -72,13 +75,16 @@ export function SiteHeader() {
         <div className="flex-1 overflow-y-auto p-5" onClick={(event) => (event.target as Element).closest("a") && closeMenu()}>
           <Logo />
           <nav aria-label="Menu" className="mt-7">
-            <h2 className="text-sm text-muted">Stores</h2>
-            {stores.map((store) => (
-              <Link key={store.slug} href={`/${store.slug}`} className="block py-2 text-xl font-semibold">
-                {store.name}
-              </Link>
-            ))}
-            <h2 className="mt-6 text-sm text-muted">Shop by category</h2>
+            <CategoryLink category="All" className="block py-2 text-xl font-semibold">
+              All products
+            </CategoryLink>
+            <Link href="/stores" className="block py-2 text-xl font-semibold">
+              Stores
+            </Link>
+            <Link href="/#lives" className="block py-2 text-xl font-semibold">
+              Lives
+            </Link>
+            <h2 className="mt-6 text-sm text-muted">Categories</h2>
             {categories.map((category) => (
               <CategoryLink key={category} category={category} className="block py-2 text-xl font-semibold">
                 {category}

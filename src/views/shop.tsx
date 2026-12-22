@@ -1,51 +1,62 @@
 "use client";
 
+import { AreaSelect } from "@/components/area-select";
 import { ProductGrid } from "@/components/product-grid";
 import { SearchBox } from "@/components/search-box";
 import { useShop } from "@/components/shop-context";
-import { categories, getStore, products } from "@/lib/catalogue";
-
-const filters = ["All", ...categories] as const;
+import { StoreCard } from "@/components/store-card";
+import { getStore, matchesQuery, mixedProducts, storeAddress, storePlace, stores } from "@/lib/catalogue";
 
 export function ShopView() {
-  const { query, setQuery, filter, setFilter } = useShop();
+  const { query, setQuery, filter, setFilter, place, setPlace } = useShop();
+  const search = query.trim();
 
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const visible = products.filter((product) => {
-    const store = getStore(product.storeSlug);
-    const text = `${product.name} ${product.category} ${store?.name} ${store?.city}`.toLowerCase();
-    return (filter === "All" || product.category === filter) && words.every((word) => text.includes(word));
+  const items = mixedProducts.filter((product) => {
+    const store = getStore(product.storeSlug)!;
+    return (
+      (filter === "All" || product.category === filter) &&
+      (!place || storePlace(store) === place) &&
+      matchesQuery(search, product.name, product.category, product.description, store.name, storeAddress(store))
+    );
   });
+  // Stores only join the results when someone types, since that is how a shopper looks for one.
+  const foundStores = search
+    ? stores.filter(
+        (store) => (!place || storePlace(store) === place) && matchesQuery(search, store.name, store.category, storeAddress(store)),
+      )
+    : [];
+
+  const title = search ? `“${search}”` : filter === "All" ? "All products" : filter;
 
   return (
-    <main className="shell min-h-[70svh] pb-14 pt-4 lg:pb-24 lg:pt-12">
+    <main className="shell min-h-[70svh] pb-14 pt-3 lg:pb-24 lg:pt-8">
       <div className="lg:hidden">
         <SearchBox />
       </div>
-      <h1 className="title mt-6 lg:mt-0">{filter === "All" ? "Everything" : filter}</h1>
-      <div
-        role="group"
-        aria-label="Filter by category"
-        className="-mx-4 mb-7 mt-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
-      >
-        {filters.map((name) => (
-          <button
-            key={name}
-            type="button"
-            aria-pressed={filter === name}
-            onClick={() => setFilter(name)}
-            className="h-11 shrink-0 cursor-pointer rounded-full border border-line px-5 font-medium hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white"
-          >
-            {name}
-          </button>
-        ))}
+      <div className="mb-4 mt-4 flex items-center justify-between gap-4 lg:mb-6 lg:mt-0">
+        <h1 className="heading min-w-0 truncate">{title}</h1>
+        <AreaSelect />
       </div>
       <p role="status" className="sr-only">
-        {visible.length} {visible.length === 1 ? "item" : "items"} shown
+        {items.length} {items.length === 1 ? "item" : "items"} and {foundStores.length} {foundStores.length === 1 ? "store" : "stores"} found
       </p>
-      {visible.length > 0 ? (
-        <ProductGrid products={visible} showStore />
-      ) : (
+      {foundStores.length > 0 && (
+        <section aria-labelledby="found-stores" className="mb-9">
+          <h2 id="found-stores" className="mb-3 text-lg font-semibold">
+            Stores
+          </h2>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {foundStores.map((store) => (
+              <li key={store.slug}>
+                <StoreCard store={store} />
+              </li>
+            ))}
+          </ul>
+          {items.length > 0 && <h2 className="mt-9 text-lg font-semibold">Products</h2>}
+        </section>
+      )}
+      {items.length > 0 && <ProductGrid products={items} showStore first />}
+      {items.length === 0 && foundStores.length === 0 && (
         <div className="rounded-lg bg-mist px-6 py-20 text-center">
           <p className="font-display text-2xl font-semibold">Nothing matches that yet</p>
           <button
@@ -53,10 +64,11 @@ export function ShopView() {
             onClick={() => {
               setQuery("");
               setFilter("All");
+              setPlace("");
             }}
             className="button mt-6"
           >
-            Show everything
+            Show all products
           </button>
         </div>
       )}

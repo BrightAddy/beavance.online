@@ -19,6 +19,9 @@ export function SiteFooter() {
           ))}
         </nav>
         <nav aria-label="Beavance">
+          <Link href="/stores" className="block py-1.5 text-white/75 hover:text-white">
+            All stores
+          </Link>
           <Link href="/#lives" className="block py-1.5 text-white/75 hover:text-white">
             Shop the lives
           </Link>

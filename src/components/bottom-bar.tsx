@@ -20,7 +20,7 @@ export function BottomBar() {
         <Icon name="home" />
         Home
       </Link>
-      <Link href="/#stores" className={item}>
+      <Link href="/stores" className={item}>
         <Icon name="stores" />
         Stores
       </Link>

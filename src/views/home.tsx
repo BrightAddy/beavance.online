@@ -1,12 +1,37 @@
 import Link from "next/link";
 import { AreaSelect } from "@/components/area-select";
+import { CategoryLink } from "@/components/category-link";
 import { LiveCard } from "@/components/live-card";
 import { Photo } from "@/components/photo";
 import { ProductGrid } from "@/components/product-grid";
+import { ProductRow } from "@/components/product-row";
 import { SearchBox } from "@/components/search-box";
+import { SpotlightTile } from "@/components/spotlight-tile";
 import { StoreCard } from "@/components/store-card";
-import { mixedProducts, stores } from "@/lib/catalogue";
+import { StoreFeature } from "@/components/store-feature";
+import { categories, formatCedi, getProduct, getStore, mixedProducts, stores, type Category } from "@/lib/catalogue";
 import { lives } from "@/lib/lives";
+
+/** The items at the top of the page. The first one shows large. */
+const spotlight = ["court-sneakers", "camera-phone", "wax-print-dress", "shea-butter", "black-backpack"].map((slug) => getProduct(slug)!);
+
+const categoryPhotos: Record<Category, string> = {
+  "Phones & tech": "wireless-headphones-1",
+  Shoes: "green-trainers-1",
+  Fashion: "blue-print-dress-2",
+  Bags: "leather-satchel-1",
+  Beauty: "body-oil-1",
+  Accessories: "sunglasses-1",
+  Household: "market-basket-1",
+};
+
+const featuredStore = getStore("nii-menswear")!;
+const bargainPrice = 200;
+const bargains = mixedProducts.filter((product) => product.price < bargainPrice);
+
+const feed = mixedProducts.filter((product) => !spotlight.includes(product));
+/** Divides evenly into rows at every screen width. */
+const shelf = 12;
 
 const sellPoints = [
   { title: "Your own store link", text: "Put it in your bio and say it on air, whichever app you use." },
@@ -14,41 +39,68 @@ const sellPoints = [
   { title: "Orders in one list", text: "Stop scrolling through messages to work out who wanted what." },
 ];
 
-/** How many products show before the first break in the page. */
-const firstShelf = 12;
-
 export function HomeView() {
   return (
     <main>
       <div className="shell pt-3 lg:hidden">
         <SearchBox />
       </div>
-      <section aria-labelledby="products-title" className="shell pt-4 lg:pt-8">
-        <div className="mb-3 flex items-center justify-between gap-4 lg:mb-6">
-          <h1 id="products-title" className="heading">
-            Shop every store
+
+      <section className="shell pt-4 lg:grid lg:h-[clamp(23rem,calc(100svh-9.500rem),36rem)] lg:grid-cols-[5fr_7fr] lg:gap-3">
+        <div className="relative isolate flex-col justify-end overflow-hidden rounded-lg lg:flex lg:bg-cinema lg:p-8 lg:text-white">
+          <div className="absolute inset-0 -z-10 hidden lg:block">
+            <Photo name="hero" alt="" sizes="42vw" className="translate-x-[24%] object-[50%_70%]" />
+            <div className="absolute inset-0 bg-linear-to-t from-cinema via-cinema/50 via-35% to-transparent to-65%" />
+            <div className="absolute inset-y-0 left-[24%] w-1/4 bg-linear-to-r from-cinema to-transparent" />
+          </div>
+          <h1 className="text-[clamp(1.375rem,6.700vw,2.500rem)] font-bold leading-none tracking-[-0.045em] lg:text-[clamp(2.750rem,4.700vw,4.500rem)] lg:leading-[0.92]">
+            Seen it live? <span className="lg:block">Buy it here.</span>
           </h1>
+          <p className="mt-1.5 text-muted lg:mt-3 lg:max-w-sm lg:text-lg lg:leading-snug lg:text-white">
+            Ghana’s live sellers, all in one shop.
+          </p>
+          <Link href="/shop" className="button mt-5 hidden self-start bg-white text-ink hover:bg-mist lg:inline-flex">
+            Shop all products
+          </Link>
+        </div>
+        <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:mt-0 lg:min-h-0 lg:grid-rows-2 lg:gap-3">
+          {spotlight.map((product, index) => (
+            <li key={product.slug} className={index === 0 ? "col-span-2 aspect-[5/4] sm:row-span-2 sm:aspect-auto lg:min-h-0" : "aspect-square lg:aspect-auto lg:min-h-0"}>
+              <SpotlightTile product={product} large={index === 0} />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="categories-title" className="pt-9 lg:pt-14">
+        <h2 id="categories-title" className="heading shell">
+          Shop by category
+        </h2>
+        <ul className="shell mt-4 flex gap-3 overflow-x-auto [scrollbar-width:none] lg:mt-6 lg:grid lg:grid-cols-7">
+          {categories.map((category) => (
+            <li key={category} className="w-28 shrink-0 lg:w-auto">
+              <CategoryLink category={category} className="group block">
+                <span className="block aspect-square overflow-hidden rounded-lg bg-mist">
+                  <Photo name={categoryPhotos[category]} alt="" sizes="(min-width: 1024px) 13vw, 112px" className="zoom" />
+                </span>
+                <span className="mt-2 block font-medium leading-tight">{category}</span>
+              </CategoryLink>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="products-title" className="shell pt-10 lg:pt-16">
+        <div className="mb-4 flex items-center justify-between gap-4 lg:mb-6">
+          <h2 id="products-title" className="heading">
+            All products
+          </h2>
           <AreaSelect />
         </div>
-        <ProductGrid products={mixedProducts.slice(0, firstShelf)} showStore first />
+        <ProductGrid products={feed.slice(0, shelf)} showStore />
       </section>
 
-      <section className="relative isolate mt-10 flex min-h-[30rem] items-end overflow-hidden bg-cinema text-white md:min-h-[34rem] md:items-center lg:mt-16">
-        <div className="absolute inset-0 -z-10 md:left-auto md:w-[58%]">
-          <Photo name="hero" alt="" sizes="(min-width: 768px) 58vw, 100vw" className="object-top md:object-[50%_20%]" />
-          <div className="absolute inset-0 bg-linear-to-t from-cinema via-cinema/20 via-55% to-transparent md:bg-linear-to-r md:via-transparent md:via-40%" />
-        </div>
-        <div className="shell w-full py-7 md:py-16">
-          <h2 className="max-w-[11ch] text-[clamp(3rem,1.500rem+6vw,6.500rem)] font-bold leading-[0.9] tracking-[-0.05em]">
-            Seen it live? Buy it here.
-          </h2>
-          <p className="mt-4 max-w-md text-lg leading-snug md:text-xl">
-            The best of Ghana’s Facebook, Instagram and TikTok sellers, in one place.
-          </p>
-        </div>
-      </section>
-
-      <section id="lives" className="bg-ink py-10 text-white lg:py-16">
+      <section id="lives" className="mt-12 bg-ink py-10 text-white lg:mt-20 lg:py-16">
         <h2 className="heading shell">Shop the lives</h2>
         <ul className="shell mt-5 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto [scrollbar-width:none] sm:scroll-px-6 sm:gap-5 lg:mt-8 lg:grid lg:grid-cols-4">
           {lives.map((live) => (
@@ -59,29 +111,46 @@ export function HomeView() {
         </ul>
       </section>
 
+      <section aria-labelledby="bargains-title" className="pt-10 lg:pt-16">
+        <h2 id="bargains-title" className="heading shell">
+          Under {formatCedi(bargainPrice)}
+        </h2>
+        <ProductRow products={bargains} />
+      </section>
+
+      <StoreFeature store={featuredStore} />
+
       <section id="stores" aria-labelledby="stores-title" className="pt-10 lg:pt-16">
         <div className="shell flex items-center justify-between gap-4">
           <h2 id="stores-title" className="heading">
-            Stores
+            More stores to visit
           </h2>
-          <Link href="/stores" className="py-2 font-medium underline underline-offset-4">
+          <Link href="/stores" className="shrink-0 py-2 font-medium underline underline-offset-4">
             All stores
           </Link>
         </div>
         <ul className="shell mt-3 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto [scrollbar-width:none] sm:scroll-px-6 sm:gap-4 lg:mt-6 lg:grid lg:grid-cols-4">
-          {stores.slice(0, 4).map((store) => (
-            <li key={store.slug} className="w-[78vw] max-w-80 shrink-0 snap-start lg:w-auto lg:max-w-none">
-              <StoreCard store={store} />
-            </li>
-          ))}
+          {stores
+            .filter((store) => store !== featuredStore)
+            .slice(0, 4)
+            .map((store) => (
+              <li key={store.slug} className="w-[78vw] max-w-80 shrink-0 snap-start lg:w-auto lg:max-w-none">
+                <StoreCard store={store} />
+              </li>
+            ))}
         </ul>
       </section>
 
       <section aria-labelledby="more-title" className="shell pt-10 lg:pt-16">
         <h2 id="more-title" className="heading mb-4 lg:mb-6">
-          More products
+          Keep browsing
         </h2>
-        <ProductGrid products={mixedProducts.slice(firstShelf)} showStore />
+        <ProductGrid products={feed.slice(shelf, shelf * 2)} showStore />
+        <div className="mt-9 text-center">
+          <CategoryLink category="All" className="button">
+            See all {mixedProducts.length} products
+          </CategoryLink>
+        </div>
       </section>
 
       <section id="sell" className="mt-12 grid bg-palm text-white lg:mt-20 lg:grid-cols-2">

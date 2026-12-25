@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { categories } from "@/lib/catalogue";
+import { releaseAfterClick } from "@/lib/pointer";
 import { CategoryLink } from "./category-link";
 import { Icon } from "./icons";
 import { Logo } from "./logo";
@@ -20,7 +21,7 @@ export function SiteHeader() {
   return (
     <>
       <p className="bg-ink px-4 py-1.5 text-center text-sm text-white">Opening soon. Items and stores are samples.</p>
-      <header className="sticky top-0 z-30 bg-white">
+      <header className="sticky top-0 z-30 bg-white" onClick={releaseAfterClick}>
         <div className="shell flex h-16 items-center gap-3 lg:gap-8">
           <button
             type="button"

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { releaseAfterClick } from "@/lib/pointer";
 import { Icon } from "./icons";
 import { useShop } from "./shop-context";
 import { CartBadge } from "./site-header";
@@ -14,6 +15,7 @@ export function BottomBar() {
   return (
     <nav
       aria-label="Quick links"
+      onClick={releaseAfterClick}
       className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <Link href="/" className={item}>

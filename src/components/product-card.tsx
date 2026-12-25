@@ -41,19 +41,22 @@ export function ProductCard({ product, sizes, showStore = false, priority }: Pro
         <p className="text-xl font-bold leading-snug tracking-tight">{formatCedi(product.price)}</p>
       </Link>
       {showStore && (
-        <Link href={`/${store.slug}`} className="block truncate py-1 pr-12 text-sm text-muted hover:text-ink hover:underline">
+        <Link href={`/${store.slug}`} className="block truncate py-0.5 text-sm text-muted hover:text-ink hover:underline">
           {store.name}
           <span className="hidden sm:inline">, {storePlace(store)}</span>
         </Link>
       )}
-      <button
-        type="button"
-        onClick={add}
-        aria-label={`Add ${product.name} to cart`}
-        className={`absolute bottom-0 right-0 grid size-11 cursor-pointer place-items-center rounded-full text-white ${added ? "bg-ink" : "bg-palm hover:bg-palm-deep"}`}
-      >
-        <Icon name={added ? "check" : "add"} />
-      </button>
+      {/* The same shape as the photo, laid over it, so the button stays in its corner at any size. */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex aspect-[4/5] items-end justify-end p-2 [&>*]:pointer-events-auto">
+        <button
+          type="button"
+          onClick={add}
+          aria-label={`Add ${product.name} to cart`}
+          className={`grid size-11 cursor-pointer place-items-center rounded-full ${added ? "bg-ink text-white" : "bg-white text-palm ring-1 ring-line hover:bg-palm hover:text-white"}`}
+        >
+          <Icon name={added ? "check" : "add"} />
+        </button>
+      </div>
       <span role="status" className="sr-only">
         {added && `${product.name} added to cart`}
       </span>

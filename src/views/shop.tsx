@@ -5,6 +5,7 @@ import { ProductGrid } from "@/components/product-grid";
 import { SearchBox } from "@/components/search-box";
 import { useShop } from "@/components/shop-context";
 import { StoreCard } from "@/components/store-card";
+import { withSponsored } from "@/lib/ads";
 import { getStore, matchesQuery, mixedProducts, storeAddress, storePlace, stores } from "@/lib/catalogue";
 
 export function ShopView() {
@@ -55,7 +56,7 @@ export function ShopView() {
           {items.length > 0 && <h2 className="mt-9 text-lg font-semibold">Products</h2>}
         </section>
       )}
-      {items.length > 0 && <ProductGrid products={items} showStore first />}
+      {items.length > 0 && <ProductGrid products={withSponsored(items)} showStore showAds first />}
       {items.length === 0 && foundStores.length === 0 && (
         <div className="rounded-lg bg-mist px-6 py-20 text-center">
           <p className="font-display text-2xl font-semibold">Nothing matches that yet</p>

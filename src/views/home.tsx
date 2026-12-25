@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdBanner } from "@/components/ad-banner";
 import { AreaSelect } from "@/components/area-select";
 import { CategoryLink } from "@/components/category-link";
 import { LiveCard } from "@/components/live-card";
@@ -9,6 +10,7 @@ import { SearchBox } from "@/components/search-box";
 import { SpotlightTile } from "@/components/spotlight-tile";
 import { StoreCard } from "@/components/store-card";
 import { StoreFeature } from "@/components/store-feature";
+import { topAds, wideAd, withSponsored } from "@/lib/ads";
 import { categories, formatCedi, getProduct, getStore, mixedProducts, stores, type Category } from "@/lib/catalogue";
 import { lives } from "@/lib/lives";
 
@@ -29,7 +31,7 @@ const featuredStore = getStore("nii-menswear")!;
 const bargainPrice = 200;
 const bargains = mixedProducts.filter((product) => product.price < bargainPrice);
 
-const feed = mixedProducts.filter((product) => !spotlight.includes(product));
+const feed = withSponsored(mixedProducts.filter((product) => !spotlight.includes(product)));
 /** Divides evenly into rows at every screen width. */
 const shelf = 12;
 
@@ -72,6 +74,25 @@ export function HomeView() {
         </ul>
       </section>
 
+      <section aria-label="Ads" className="pt-4 lg:pt-3">
+        <ul className="shell flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto [scrollbar-width:none] sm:scroll-px-6 lg:grid lg:grid-cols-[5fr_5fr_3fr]">
+          {topAds.map((ad) => (
+            <li key={ad.storeSlug} className="w-[86vw] max-w-md shrink-0 snap-start lg:w-auto lg:max-w-none">
+              <AdBanner ad={ad} />
+            </li>
+          ))}
+          <li className="w-[62vw] max-w-xs shrink-0 snap-start lg:w-auto lg:max-w-none">
+            <Link
+              href="/#sell"
+              className="flex h-full min-h-52 flex-col justify-between rounded-lg border-2 border-dashed border-palm p-4 text-palm hover:bg-mist lg:min-h-60 lg:p-6"
+            >
+              <span className="font-display text-[1.75rem] font-bold leading-[0.98] tracking-[-0.04em]">Your ad here</span>
+              <span className="leading-snug">Put your store in front of every shopper. Ads open with vendor sign-up.</span>
+            </Link>
+          </li>
+        </ul>
+      </section>
+
       <section aria-labelledby="categories-title" className="pt-9 lg:pt-14">
         <h2 id="categories-title" className="heading shell">
           Shop by category
@@ -97,7 +118,7 @@ export function HomeView() {
           </h2>
           <AreaSelect />
         </div>
-        <ProductGrid products={feed.slice(0, shelf)} showStore />
+        <ProductGrid products={feed.slice(0, shelf)} showStore showAds />
       </section>
 
       <section id="lives" className="mt-12 bg-ink py-10 text-white lg:mt-20 lg:py-16">
@@ -141,11 +162,15 @@ export function HomeView() {
         </ul>
       </section>
 
+      <section aria-label="Ad" className="shell pt-10 lg:pt-16">
+        <AdBanner ad={wideAd} wide />
+      </section>
+
       <section aria-labelledby="more-title" className="shell pt-10 lg:pt-16">
         <h2 id="more-title" className="heading mb-4 lg:mb-6">
           Keep browsing
         </h2>
-        <ProductGrid products={feed.slice(shelf, shelf * 2)} showStore />
+        <ProductGrid products={feed.slice(shelf, shelf * 2)} showStore showAds />
         <div className="mt-9 text-center">
           <CategoryLink category="All" className="button">
             See all {mixedProducts.length} products

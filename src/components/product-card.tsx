@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { isSponsored } from "@/lib/ads";
 import { formatCedi, getStore, storePlace, type Product } from "@/lib/catalogue";
 import { Icon } from "./icons";
 import { Photo } from "./photo";
 import { useShop } from "./shop-context";
 
-type Props = { product: Product; sizes: string; showStore?: boolean; priority?: boolean };
+type Props = { product: Product; sizes: string; showStore?: boolean; priority?: boolean; /** Labels the item if its place in the list is paid for. */ showAds?: boolean };
 
-export function ProductCard({ product, sizes, showStore = false, priority }: Props) {
+export function ProductCard({ product, sizes, showStore = false, priority, showAds = false }: Props) {
   const { setPreview, addToCart } = useShop();
   const [added, setAdded] = useState(false);
   const store = getStore(product.storeSlug)!;
@@ -45,6 +46,9 @@ export function ProductCard({ product, sizes, showStore = false, priority }: Pro
           {store.name}
           <span className="hidden sm:inline">, {storePlace(store)}</span>
         </Link>
+      )}
+      {showAds && isSponsored(product) && (
+        <span className="pointer-events-none absolute left-2 top-2 rounded-sm bg-white px-2 py-0.5 text-xs font-semibold ring-1 ring-line">Sponsored</span>
       )}
       {/* The same shape as the photo, laid over it, so the button stays in its corner at any size. */}
       <div className="pointer-events-none absolute inset-x-0 top-0 flex aspect-[4/5] items-end justify-end p-2 [&>*]:pointer-events-auto">

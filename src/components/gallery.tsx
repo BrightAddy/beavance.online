@@ -6,7 +6,7 @@ import { Icon } from "./icons";
 import { Photo } from "./photo";
 
 /** All photos of one item: swipe on a phone, or use the arrows and thumbnails. */
-export function Gallery({ product, sizes, priority }: { product: Product; sizes: string; priority?: boolean }) {
+export function Gallery({ product, sizes, priority, page = false }: { product: Product; sizes: string; priority?: boolean; /** Square photos, with the small ones down the side on computers. */ page?: boolean }) {
   const track = useRef<HTMLUListElement>(null);
   const [current, setCurrent] = useState(0);
   const photos = productPhotos(product);
@@ -20,8 +20,8 @@ export function Gallery({ product, sizes, priority }: { product: Product; sizes:
     "absolute top-1/2 hidden size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-white disabled:invisible md:grid";
 
   return (
-    <div>
-      <div className="relative">
+    <div className={page ? "lg:flex lg:flex-row-reverse lg:items-start lg:gap-3" : undefined}>
+      <div className={`relative ${page ? "min-w-0 flex-1" : ""}`}>
         <ul
           ref={track}
           tabIndex={0}
@@ -30,7 +30,7 @@ export function Gallery({ product, sizes, priority }: { product: Product; sizes:
           className="flex snap-x snap-mandatory overflow-x-auto bg-mist [scrollbar-width:none]"
         >
           {photos.map((name, index) => (
-            <li key={name} className="aspect-[4/5] w-full shrink-0 snap-center">
+            <li key={name} className={`w-full shrink-0 snap-center ${page ? "aspect-square" : "aspect-[4/5]"}`}>
               <Photo
                 name={name}
                 alt={`${product.name}, photo ${index + 1} of ${photos.length}`}
@@ -50,7 +50,7 @@ export function Gallery({ product, sizes, priority }: { product: Product; sizes:
           {current + 1}/{photos.length}
         </span>
       </div>
-      <ul className="flex gap-2 px-4 pt-2 md:px-0">
+      <ul className={`flex gap-2 px-4 pt-2 md:px-0 ${page ? "lg:flex-col lg:pt-0" : ""}`}>
         {photos.map((name, index) => (
           <li key={name}>
             <button

@@ -15,6 +15,8 @@ type Shop = {
   /** Only show stores in this area, such as Circle. Empty for all of Ghana. */
   place: string;
   setPlace: (place: string) => void;
+  menuOpen: boolean;
+  setMenuOpen: (open: boolean) => void;
   /** The item open in the quick preview. */
   preview: Product | null;
   setPreview: (product: Product | null) => void;
@@ -50,6 +52,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   const [filter, setFilter] = useState<Filter>("All");
   const [place, setPlace] = useState("");
   const [preview, setPreview] = useState<Product | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   // null until the saved cart has been read, so an empty cart never overwrites it.
   const [lines, setLines] = useState<CartLine[] | null>(null);
@@ -83,6 +86,8 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       setFilter,
       place,
       setPlace,
+      menuOpen,
+      setMenuOpen,
       preview,
       setPreview,
       cart,
@@ -103,7 +108,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
             : current.filter((line) => !sameLine(line, target)),
         ),
     };
-  }, [query, filter, place, preview, cartOpen, lines, change]);
+  }, [query, filter, place, menuOpen, preview, cartOpen, lines, change]);
 
   return <ShopContext value={value}>{children}</ShopContext>;
 }

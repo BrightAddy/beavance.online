@@ -440,6 +440,17 @@ export const products: Product[] = [
   },
 ];
 
+/** The photo that stands for each category. */
+export const categoryPhotos: Record<Category, string> = {
+  "Phones & tech": "wireless-headphones-1",
+  Shoes: "green-trainers-1",
+  Fashion: "blue-print-dress-2",
+  Bags: "leather-satchel-1",
+  Beauty: "body-oil-1",
+  Accessories: "sunglasses-1",
+  Household: "market-basket-1",
+};
+
 export function getStore(slug: string) {
   return stores.find((store) => store.slug === slug);
 }

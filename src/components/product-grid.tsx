@@ -5,7 +5,7 @@ type Props = { products: Product[]; showStore?: boolean; /** Loads the first pho
 
 export function ProductGrid({ products, showStore, first, showAds }: Props) {
   return (
-    <ul className="grid grid-cols-2 gap-x-2.5 gap-y-6 sm:grid-cols-3 sm:gap-x-4 md:grid-cols-4 lg:grid-cols-6 lg:gap-y-9">
+    <ul className="grid grid-cols-2 gap-x-2.5 gap-y-5 sm:grid-cols-3 sm:gap-x-3 md:grid-cols-4 lg:grid-cols-6 lg:gap-y-7">
       {products.map((product, index) => (
         <li key={product.slug} className="min-w-0">
           <ProductCard

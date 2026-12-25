@@ -5,7 +5,6 @@ Replace them with vendors' own photos as they join.
 
 | Photo | Source |
 | --- | --- |
-| hero | https://www.pexels.com/photo/33721646/ |
 | sell | https://www.pexels.com/photo/8655018/ |
 | live-dress | https://www.pexels.com/photo/8484131/ |
 | live-beauty | https://www.pexels.com/photo/7269475/ |

@@ -37,7 +37,7 @@ export function Cart() {
                       {store.name}
                     </Link>
                   </h3>
-                  <p className="text-sm text-muted">Sent from {storeAddress(store)}</p>
+                  <p className="text-sm text-muted">{storeAddress(store)}</p>
                   <ul>
                     {fromStore.map(({ line, product }) => (
                       <li key={`${line.slug}-${line.option}`} className="mt-4 flex gap-4">
@@ -81,11 +81,7 @@ export function Cart() {
               <span>Total</span>
               <span>{formatCedi(total)}</span>
             </p>
-            <p className="mt-1 text-sm text-muted">
-              {storeCount > 1
-                ? `One payment, ${storeCount} deliveries. Each store sends its own items. Delivery fees are extra.`
-                : "Delivery fee is extra."}
-            </p>
+            {storeCount > 1 && <p className="mt-1 text-sm text-muted">One payment covers all {storeCount} stores.</p>}
             <button type="button" disabled className="mt-4 h-14 w-full rounded-full bg-mist text-lg font-semibold text-muted">
               Checkout opens soon
             </button>

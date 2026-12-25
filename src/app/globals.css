@@ -9,8 +9,6 @@
   --color-line: #dfe3e1;
   --color-palm: #0a5a3a;
   --color-palm-deep: #063f28;
-  /* Matches the edge of the hero photograph, so it melts into the page. */
-  --color-cinema: #1b1207;
   /* Error text, dark enough to read on white. */
   --color-alert: #b8170f;
   --color-live: #e5231b;
@@ -21,7 +19,7 @@
 
 /* Leaves room for the fixed header when a link jumps to a section. */
 html {
-  scroll-padding-top: 7rem;
+  scroll-padding-top: 5.500rem;
 }
 
 body {
@@ -38,7 +36,8 @@ h2 {
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-palm);
+  /* Dark bars set --focus to white. */
+  outline: 3px solid var(--focus, var(--color-palm));
   outline-offset: 3px;
 }
 

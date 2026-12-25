@@ -2,38 +2,26 @@ import Link from "next/link";
 import { AdBanner } from "@/components/ad-banner";
 import { AreaSelect } from "@/components/area-select";
 import { CategoryLink } from "@/components/category-link";
+import { Icon, type IconName } from "@/components/icons";
 import { LiveCard } from "@/components/live-card";
 import { Photo } from "@/components/photo";
-import { ProductGrid } from "@/components/product-grid";
+import { ProductFeed } from "@/components/product-feed";
 import { ProductRow } from "@/components/product-row";
-import { SearchBox } from "@/components/search-box";
-import { SpotlightTile } from "@/components/spotlight-tile";
 import { StoreCard } from "@/components/store-card";
-import { StoreFeature } from "@/components/store-feature";
-import { topAds, wideAd, withSponsored } from "@/lib/ads";
-import { categories, formatCedi, getProduct, getStore, mixedProducts, stores, type Category } from "@/lib/catalogue";
+import { topAds, wideAd } from "@/lib/ads";
+import { formatCedi, mixedProducts, stores } from "@/lib/catalogue";
 import { lives } from "@/lib/lives";
+import { bargainPrice, bargains, topPicks } from "@/lib/picks";
 
-/** The items at the top of the page. The first one shows large. */
-const spotlight = ["court-sneakers", "camera-phone", "wax-print-dress", "shea-butter", "black-backpack"].map((slug) => getProduct(slug)!);
+const reasons: { icon: IconName; text: string }[] = [
+  { icon: "live", text: "Watch sellers live" },
+  { icon: "stores", text: "Stores from Accra to Tamale" },
+  { icon: "tag", text: "Every price in cedi" },
+  { icon: "cart", text: "One cart for every store" },
+];
 
-const categoryPhotos: Record<Category, string> = {
-  "Phones & tech": "wireless-headphones-1",
-  Shoes: "green-trainers-1",
-  Fashion: "blue-print-dress-2",
-  Bags: "leather-satchel-1",
-  Beauty: "body-oil-1",
-  Accessories: "sunglasses-1",
-  Household: "market-basket-1",
-};
-
-const featuredStore = getStore("nii-menswear")!;
-const bargainPrice = 200;
-const bargains = mixedProducts.filter((product) => product.price < bargainPrice);
-
-const feed = withSponsored(mixedProducts.filter((product) => !spotlight.includes(product)));
-/** Divides evenly into rows at every screen width. */
-const shelf = 12;
+// Top picks come last here, since they already show above.
+const feed = [...mixedProducts.filter((product) => !topPicks.includes(product)), ...topPicks];
 
 const sellPoints = [
   { title: "Your own store link", text: "Put it in your bio and say it on air, whichever app you use." },
@@ -44,37 +32,33 @@ const sellPoints = [
 export function HomeView() {
   return (
     <main>
-      <div className="shell pt-3 lg:hidden">
-        <SearchBox />
+      <div className="shell pt-3">
+        <div className="flex items-center justify-between gap-4 rounded-full bg-mist py-1 pl-4 pr-1 lg:pl-6">
+          <ul aria-label="Why shop on Beavance" className="flex min-w-0 flex-1 gap-x-8 text-sm font-medium lg:text-base">
+            {reasons.map(({ icon, text }, index) => (
+              <li key={text} className={`items-center gap-2 text-palm ${index === 0 ? "flex min-w-0" : index === 3 ? "hidden xl:flex" : "hidden lg:flex"}`}>
+                <Icon name={icon} className="size-5 shrink-0" />
+                <span className="truncate">{text}</span>
+              </li>
+            ))}
+          </ul>
+          <AreaSelect />
+        </div>
       </div>
 
-      <section className="shell pt-4 lg:grid lg:h-[clamp(23rem,calc(100svh-9.500rem),36rem)] lg:grid-cols-[5fr_7fr] lg:gap-3">
-        <div className="relative isolate flex-col justify-end overflow-hidden rounded-lg lg:flex lg:bg-cinema lg:p-8 lg:text-white">
-          <div className="absolute inset-0 -z-10 hidden lg:block">
-            <Photo name="hero" alt="" sizes="42vw" className="translate-x-[24%] object-[50%_70%]" />
-            <div className="absolute inset-0 bg-linear-to-t from-cinema via-cinema/50 via-35% to-transparent to-65%" />
-            <div className="absolute inset-y-0 left-[24%] w-1/4 bg-linear-to-r from-cinema to-transparent" />
-          </div>
-          <h1 className="text-[clamp(1.375rem,6.700vw,2.500rem)] font-bold leading-none tracking-[-0.045em] lg:text-[clamp(2.750rem,4.700vw,4.500rem)] lg:leading-[0.92]">
-            Seen it live? <span className="lg:block">Buy it here.</span>
-          </h1>
-          <p className="mt-1.5 text-muted lg:mt-3 lg:max-w-sm lg:text-lg lg:leading-snug lg:text-white">
-            Ghana’s live sellers, all in one shop.
-          </p>
-          <Link href="/shop" className="button mt-5 hidden self-start bg-white text-ink hover:bg-mist lg:inline-flex">
-            Shop all products
-          </Link>
-        </div>
-        <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:mt-0 lg:min-h-0 lg:grid-rows-2 lg:gap-3">
-          {spotlight.map((product, index) => (
-            <li key={product.slug} className={index === 0 ? "col-span-2 aspect-[5/4] sm:row-span-2 sm:aspect-auto lg:min-h-0" : "aspect-square lg:aspect-auto lg:min-h-0"}>
-              <SpotlightTile product={product} large={index === 0} />
-            </li>
-          ))}
-        </ul>
+      <section aria-labelledby="picks-title" className="pt-3">
+        <CategoryLink category="All" className="group block bg-live text-white [--focus:var(--color-ink)]">
+          <span className="shell flex min-h-14 items-center justify-center gap-2 py-2 lg:min-h-16">
+            <h1 id="picks-title" className="text-[clamp(1.500rem,6.600vw,2.500rem)] font-extrabold italic leading-none tracking-[-0.045em]">
+              Seen it live? Buy it here.
+            </h1>
+            <Icon name="right" className="size-6 shrink-0 lg:size-8" />
+          </span>
+        </CategoryLink>
+        <ProductRow products={topPicks} priority />
       </section>
 
-      <section aria-label="Ads" className="pt-4 lg:pt-3">
+      <section aria-label="Ads" className="pt-6 lg:pt-8">
         <ul className="shell flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto [scrollbar-width:none] sm:scroll-px-6 lg:grid lg:grid-cols-[5fr_5fr_3fr]">
           {topAds.map((ad) => (
             <li key={ad.storeSlug} className="w-[86vw] max-w-md shrink-0 snap-start lg:w-auto lg:max-w-none">
@@ -93,32 +77,11 @@ export function HomeView() {
         </ul>
       </section>
 
-      <section aria-labelledby="categories-title" className="pt-9 lg:pt-14">
-        <h2 id="categories-title" className="heading shell">
-          Shop by category
+      <section aria-labelledby="products-title" className="shell pt-9 lg:pt-12">
+        <h2 id="products-title" className="heading mb-3 text-center lg:mb-5">
+          What are you looking for?
         </h2>
-        <ul className="shell mt-4 flex gap-3 overflow-x-auto [scrollbar-width:none] lg:mt-6 lg:grid lg:grid-cols-7">
-          {categories.map((category) => (
-            <li key={category} className="w-28 shrink-0 lg:w-auto">
-              <CategoryLink category={category} className="group block">
-                <span className="block aspect-square overflow-hidden rounded-lg bg-mist">
-                  <Photo name={categoryPhotos[category]} alt="" sizes="(min-width: 1024px) 13vw, 112px" className="zoom" />
-                </span>
-                <span className="mt-2 block font-medium leading-tight">{category}</span>
-              </CategoryLink>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section aria-labelledby="products-title" className="shell pt-10 lg:pt-16">
-        <div className="mb-4 flex items-center justify-between gap-4 lg:mb-6">
-          <h2 id="products-title" className="heading">
-            All products
-          </h2>
-          <AreaSelect />
-        </div>
-        <ProductGrid products={feed.slice(0, shelf)} showStore showAds />
+        <ProductFeed products={feed} />
       </section>
 
       <section id="lives" className="mt-12 bg-ink py-10 text-white lg:mt-20 lg:py-16">
@@ -132,50 +95,33 @@ export function HomeView() {
         </ul>
       </section>
 
-      <section aria-labelledby="bargains-title" className="pt-10 lg:pt-16">
+      <section id="budget" aria-labelledby="bargains-title" className="pt-10 lg:pt-16">
         <h2 id="bargains-title" className="heading shell">
           Under {formatCedi(bargainPrice)}
         </h2>
         <ProductRow products={bargains} />
       </section>
 
-      <StoreFeature store={featuredStore} />
-
       <section id="stores" aria-labelledby="stores-title" className="pt-10 lg:pt-16">
         <div className="shell flex items-center justify-between gap-4">
           <h2 id="stores-title" className="heading">
-            More stores to visit
+            Stores to visit
           </h2>
           <Link href="/stores" className="shrink-0 py-2 font-medium underline underline-offset-4">
             All stores
           </Link>
         </div>
         <ul className="shell mt-3 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto [scrollbar-width:none] sm:scroll-px-6 sm:gap-4 lg:mt-6 lg:grid lg:grid-cols-4">
-          {stores
-            .filter((store) => store !== featuredStore)
-            .slice(0, 4)
-            .map((store) => (
-              <li key={store.slug} className="w-[78vw] max-w-80 shrink-0 snap-start lg:w-auto lg:max-w-none">
-                <StoreCard store={store} />
-              </li>
-            ))}
+          {stores.slice(0, 4).map((store) => (
+            <li key={store.slug} className="w-[78vw] max-w-80 shrink-0 snap-start lg:w-auto lg:max-w-none">
+            <StoreCard store={store} />
+          </li>
+          ))}
         </ul>
       </section>
 
       <section aria-label="Ad" className="shell pt-10 lg:pt-16">
         <AdBanner ad={wideAd} wide />
-      </section>
-
-      <section aria-labelledby="more-title" className="shell pt-10 lg:pt-16">
-        <h2 id="more-title" className="heading mb-4 lg:mb-6">
-          Keep browsing
-        </h2>
-        <ProductGrid products={feed.slice(shelf, shelf * 2)} showStore showAds />
-        <div className="mt-9 text-center">
-          <CategoryLink category="All" className="button">
-            See all {mixedProducts.length} products
-          </CategoryLink>
-        </div>
       </section>
 
       <section id="sell" className="mt-12 grid bg-palm text-white lg:mt-20 lg:grid-cols-2">

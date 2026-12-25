@@ -9,12 +9,17 @@ const paths = {
   add: "M5 5h1.800l2 10.500h9L19.500 9M9.500 19.500h.01M17 19.500h.01M14 4v6M11 7h6",
   check: "M5 12.500 10 17.500 19.500 7",
   pin: "M12 21s6.500-6 6.500-11a6.500 6.500 0 0 0-13 0c0 5 6.500 11 6.500 11ZM12 12.200a2.200 2.200 0 1 0 0-4.400 2.200 2.200 0 0 0 0 4.400Z",
+  live: "M4 7.500h10.500v9H4zM14.500 11l5.500-3v8l-5.500-3",
+  tag: "M4 4.500h7.500l8.500 8.500-7 7L4.500 11.500zM8.200 8.200h.01",
+  categories: "M4.500 4.500h6v6h-6zM13.500 4.500h6v6h-6zM4.500 13.500h6v6h-6zM13.500 13.500h6v6h-6z",
   down: "M6 9.500 12 15.500l6-6",
   left: "M14.500 5.500 8 12l6.500 6.500",
   right: "M9.500 5.500 16 12l-6.500 6.500",
 };
 
-export function Icon({ name, className = "size-6" }: { name: keyof typeof paths; className?: string }) {
+export type IconName = keyof typeof paths;
+
+export function Icon({ name, className = "size-6" }: { name: IconName; className?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"

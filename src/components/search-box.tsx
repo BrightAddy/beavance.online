@@ -21,7 +21,6 @@ export function SearchBox({ autoFocus = false }: { autoFocus?: boolean }) {
         (document.activeElement as HTMLElement | null)?.blur();
       }}
     >
-      <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2" />
       <input
         type="search"
         enterKeyHint="search"
@@ -30,8 +29,11 @@ export function SearchBox({ autoFocus = false }: { autoFocus?: boolean }) {
         placeholder="Search items and stores"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        className="h-12 w-full rounded-full bg-mist pl-12 pr-4 text-base placeholder:text-muted"
+        className="h-11 w-full rounded-full bg-white pl-5 pr-14 text-base text-ink placeholder:text-muted"
       />
+      <button type="submit" aria-label="Search" className="absolute inset-y-1 right-1 grid w-12 cursor-pointer place-items-center rounded-full bg-ink text-white">
+        <Icon name="search" className="size-5" />
+      </button>
     </form>
   );
 }

@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import { isSponsored } from "@/lib/ads";
-import { formatCedi, getStore, storePlace, type Product } from "@/lib/catalogue";
+import { getStore, storePlace, type Product } from "@/lib/catalogue";
 import { Icon } from "./icons";
 import { Photo } from "./photo";
+import { Price } from "./price";
 import { useShop } from "./shop-context";
 
 type Props = { product: Product; sizes: string; showStore?: boolean; priority?: boolean; /** Labels the item if its place in the list is paid for. */ showAds?: boolean };
@@ -35,32 +36,34 @@ export function ProductCard({ product, sizes, showStore = false, priority, showA
           setPreview(product);
         }}
       >
-        <div className="aspect-[4/5] overflow-hidden rounded-lg bg-mist">
+        <div className="aspect-square overflow-hidden rounded-md bg-mist">
           <Photo name={`${product.slug}-1`} alt="" sizes={sizes} priority={priority} className="zoom" />
         </div>
-        <h3 className="mt-2 truncate font-medium">{product.name}</h3>
-        <p className="text-xl font-bold leading-snug tracking-tight">{formatCedi(product.price)}</p>
+        <h3 className="mt-2 truncate text-[0.9375rem] leading-tight">{product.name}</h3>
+        {/* As tall as the cart button that sits beside it. */}
+        <p className="flex h-10 items-center">
+          <Price amount={product.price} className="text-[1.375rem]" />
+        </p>
       </Link>
-      {showStore && (
-        <Link href={`/${store.slug}`} className="block truncate py-0.5 text-sm text-muted hover:text-ink hover:underline">
-          {store.name}
-          <span className="hidden sm:inline">, {storePlace(store)}</span>
-        </Link>
-      )}
-      {showAds && isSponsored(product) && (
-        <span className="pointer-events-none absolute left-2 top-2 rounded-sm bg-white px-2 py-0.5 text-xs font-semibold ring-1 ring-line">Sponsored</span>
-      )}
-      {/* The same shape as the photo, laid over it, so the button stays in its corner at any size. */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex aspect-[4/5] items-end justify-end p-2 [&>*]:pointer-events-auto">
+      <div className="relative">
+        {showStore && (
+          <Link href={`/${store.slug}`} className="block truncate py-0.5 text-sm text-muted hover:text-ink hover:underline">
+            {store.name}
+            <span className="hidden sm:inline">, {storePlace(store)}</span>
+          </Link>
+        )}
         <button
           type="button"
           onClick={add}
           aria-label={`Add ${product.name} to cart`}
-          className={`grid size-11 cursor-pointer place-items-center rounded-full ${added ? "bg-ink text-white" : "bg-white text-palm ring-1 ring-line hover:bg-palm hover:text-white"}`}
+          className={`absolute bottom-full right-0 mb-0.5 grid h-9 w-12 cursor-pointer place-items-center rounded-full border after:absolute after:-inset-1 ${added ? "border-ink bg-ink text-white" : "border-ink bg-white hover:border-palm hover:bg-palm hover:text-white"}`}
         >
-          <Icon name={added ? "check" : "add"} />
+          <Icon name={added ? "check" : "add"} className="size-5.5" />
         </button>
       </div>
+      {showAds && isSponsored(product) && (
+        <span className="pointer-events-none absolute left-2 top-2 rounded-sm bg-white px-2 py-0.5 text-xs font-semibold ring-1 ring-line">Sponsored</span>
+      )}
       <span role="status" className="sr-only">
         {added && `${product.name} added to cart`}
       </span>

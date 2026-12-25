@@ -7,7 +7,7 @@ export function LogoMark({ className = "" }: { className?: string }) {
         fillRule="evenodd"
         d="M2 2h8v13.400A17 17 0 1 1 2 29.500V2Zm17 18.500a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z"
       />
-      <circle cx="19" cy="29.500" r="4.500" className="fill-live" />
+      <circle cx="19" cy="29.500" r="4.500" className="fill-[var(--dot,var(--color-live))]" />
     </svg>
   );
 }

@@ -3,40 +3,102 @@
 @theme {
   --color-*: initial;
   --color-white: #ffffff;
-  --color-ink: #10221b;
-  --color-muted: #51635a;
-  --color-pine: #0c4a36;
-  --color-pine-deep: #07301f;
-  --color-marigold: #ffb81c;
-  --color-live: #d42a24;
-  --color-mist: #f2f6f3;
-  --color-line: #d8e2dc;
+  --color-ink: #0d100f;
+  --color-muted: #5b625f;
+  --color-mist: #f1f3f2;
+  --color-line: #dfe3e1;
+  --color-palm: #0a5a3a;
+  --color-palm-deep: #063f28;
+  /* Error text, dark enough to read on white. */
+  --color-alert: #b8170f;
+  --color-live: #e5231b;
 
-  --font-sans: var(--font-geologica), var(--font-geologica-ext), system-ui, sans-serif;
+  --font-sans: var(--font-funnel-sans), var(--font-cedi), system-ui, sans-serif;
+  --font-display: var(--font-funnel-display), var(--font-cedi), system-ui, sans-serif;
 }
 
+/* Leaves room for the fixed header when a link jumps to a section. */
 html {
-  scroll-padding-top: 5rem;
+  scroll-padding-top: 5.500rem;
 }
 
 body {
   background: var(--color-white);
   color: var(--color-ink);
   font-family: var(--font-sans);
-  font-weight: 350;
   -webkit-font-smoothing: antialiased;
 }
 
 h1,
-h2,
-h3 {
+h2 {
+  font-family: var(--font-display);
   text-wrap: balance;
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-marigold);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 2px var(--color-ink);
+  /* Dark bars set --focus to white. */
+  outline: 3px solid var(--focus, var(--color-palm));
+  outline-offset: 3px;
+}
+
+@utility shell {
+  margin-inline: auto;
+  max-width: 90rem;
+  padding-inline: 1rem;
+
+  @media (min-width: 40rem) {
+    padding-inline: 1.500rem;
+  }
+
+  @media (min-width: 64rem) {
+    padding-inline: 2.500rem;
+  }
+}
+
+@utility title {
+  font-size: clamp(2rem, 1.300rem + 2.600vw, 3.500rem);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+}
+
+@utility heading {
+  font-size: clamp(1.500rem, 1.300rem + 0.900vw, 2.125rem);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+@utility button {
+  display: inline-flex;
+  min-height: 3rem;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--color-palm);
+  padding-inline: 1.750rem;
+  color: var(--color-white);
+  font-weight: 600;
+
+  &:hover {
+    background: var(--color-palm-deep);
+  }
+}
+
+/* The cart down the side of the page, where the screen is wide enough to spare the room. */
+@media (min-width: 75rem) {
+  .cart-rail {
+    display: flex;
+  }
+
+  body:has(.cart-rail) {
+    padding-right: 13rem;
+  }
+
+  body:has(.cart-rail) .to-top {
+    right: 13.750rem;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -44,13 +106,76 @@ h3 {
     scroll-behavior: smooth;
   }
 
-  .live-dot {
-    animation: live-dot 1.6s ease-in-out infinite;
+  .zoom {
+    transition: scale 600ms cubic-bezier(0.200, 0.700, 0.200, 1);
+  }
+
+  .group:hover .zoom {
+    scale: 1.045;
   }
 }
 
-@keyframes live-dot {
-  50% {
-    opacity: 0.35;
+.sheet {
+  position: fixed;
+  margin: 0;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  background: var(--color-white);
+  color: var(--color-ink);
+
+  &::backdrop {
+    background: rgb(13 16 15 / 0.600);
+  }
+}
+
+.sheet-left {
+  top: 0;
+  height: 100dvh;
+  width: min(22rem, 86vw);
+}
+
+.sheet-preview {
+  inset: auto 0 0;
+  width: 100%;
+  height: 94dvh;
+  border-radius: 1rem 1rem 0 0;
+
+  @media (min-width: 48rem) {
+    inset: 0;
+    margin: auto;
+    width: min(58rem, calc(100vw - 3rem));
+    height: fit-content;
+    max-height: calc(100dvh - 3rem);
+    border-radius: 1rem;
+  }
+}
+
+/* Stops the page behind an open panel from scrolling. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sheet[open] {
+    animation: sheet-in 260ms cubic-bezier(0.200, 0.800, 0.200, 1);
+  }
+
+  .sheet-left {
+    --from: -100% 0;
+  }
+
+    .sheet-preview {
+    --from: 0 100%;
+
+    @media (min-width: 48rem) {
+      --from: 0 1.500rem;
+    }
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    translate: var(--from);
   }
 }

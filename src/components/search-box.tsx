@@ -1,9 +1,13 @@
 "use client";
 
-import { useSearch } from "./search-context";
+import { usePathname, useRouter } from "next/navigation";
+import { Icon } from "./icons";
+import { useShop } from "./shop-context";
 
-export function SearchBox() {
-  const { query, setQuery } = useSearch();
+export function SearchBox({ autoFocus = false }: { autoFocus?: boolean }) {
+  const { query, setQuery, setFilter } = useShop();
+  const router = useRouter();
+  const pathname = usePathname();
 
   return (
     <form
@@ -11,29 +15,25 @@ export function SearchBox() {
       className="relative w-full"
       onSubmit={(event) => {
         event.preventDefault();
-        document.getElementById("shop")?.scrollIntoView();
+        setFilter("All");
+        if (pathname !== "/shop") router.push("/shop");
+        // Puts the phone keyboard away so the results show.
+        (document.activeElement as HTMLElement | null)?.blur();
       }}
     >
-      <svg
-        viewBox="0 0 20 20"
-        className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 stroke-muted"
-        fill="none"
-        strokeWidth="1.800"
-        strokeLinecap="round"
-        aria-hidden="true"
-      >
-        <circle cx="9" cy="9" r="5.500" />
-        <path d="m13.200 13.200 3.800 3.800" />
-      </svg>
       <input
         type="search"
         enterKeyHint="search"
-        aria-label="Search products"
-        placeholder="Search products"
+        autoFocus={autoFocus}
+        aria-label="Search items and stores"
+        placeholder="Search items and stores"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        className="h-11 w-full rounded-lg border border-line bg-mist pl-11 pr-3 text-base placeholder:text-muted"
+        className="h-11 w-full rounded-full bg-white pl-5 pr-14 text-base text-ink placeholder:text-muted"
       />
+      <button type="submit" aria-label="Search" className="absolute inset-y-1 right-1 grid w-12 cursor-pointer place-items-center rounded-full bg-ink text-white">
+        <Icon name="search" className="size-5" />
+      </button>
     </form>
   );
 }

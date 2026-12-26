@@ -1,0 +1,36 @@
+import { Photo } from "@/components/photo";
+import { ProductGrid } from "@/components/product-grid";
+import { ShareButton } from "@/components/share-button";
+import { getStoreProducts, storeAddress, type Store } from "@/lib/catalogue";
+
+export function StoreView({ store }: { store: Store }) {
+  const items = getStoreProducts(store.slug);
+
+  return (
+    <main>
+      <div className="grid grid-cols-3 gap-0.5 bg-white" aria-hidden="true">
+        {items.slice(0, 3).map((product) => (
+          <div key={product.slug} className="aspect-[4/5] bg-mist md:aspect-[2/1]">
+            <Photo name={`${product.slug}-1`} alt="" sizes="34vw" priority className="md:object-[50%_30%]" />
+          </div>
+        ))}
+      </div>
+      <div className="shell py-6 lg:flex lg:items-end lg:justify-between lg:py-12">
+        <div>
+          <h1 className="title">{store.name}</h1>
+          <p className="mt-2 max-w-xl text-lg leading-snug">{store.about}</p>
+          <p className="mt-2 text-muted">
+            {storeAddress(store)}. Goes live on {store.platform}.
+          </p>
+        </div>
+        <div className="mt-5 flex items-center gap-3 rounded-lg bg-mist p-2 pl-4 lg:mt-0">
+          <span className="min-w-0 flex-1 truncate font-medium">beavance.online/{store.slug}</span>
+          <ShareButton title={store.name} className="button min-h-11 px-6" />
+        </div>
+      </div>
+      <div className="shell pb-14 lg:pb-24">
+        <ProductGrid products={items} />
+      </div>
+    </main>
+  );
+}

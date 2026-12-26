@@ -47,6 +47,8 @@ The live project is `beavance` in Supabase (`bseoxioawtnqxaprzmmd`, Ireland), an
 4. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_KEY` (the publishable key) in Netlify.
 5. Sign in once at `/admin`, then make yourself the admin in the SQL editor: `insert into private.admins select id from auth.users where phone = '233...';`
 
+The Netlify project `beavance-test` (https://beavance-test.netlify.app) is a copy for trying this out. It uses the live project's database.
+
 ## Not built yet
 
 Payment, orders, and holding an item for 10 minutes at checkout. The cart's checkout button is off until then. Beavance keeps 8% of each sale (`src/lib/seller/commission.ts`).

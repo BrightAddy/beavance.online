@@ -5,6 +5,11 @@
 [build.environment]
   NODE_VERSION = "22"
 
+# Runs the pages that read the database. Uploads from a thread do not turn it on by themselves,
+# and without it every page is "not found".
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
+
 [[headers]]
   for = "/*"
   [headers.values]

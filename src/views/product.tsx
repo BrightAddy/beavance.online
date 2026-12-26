@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BuyBox } from "@/components/buy-box";
 import { CategoryLink } from "@/components/category-link";
+import { CloseItem } from "@/components/close-item";
 import { Gallery } from "@/components/gallery";
 import { ProductGrid } from "@/components/product-grid";
 import { Icon } from "@/components/icons";
@@ -20,7 +21,11 @@ export function ProductView({ product }: { product: Product }) {
 
   return (
     <main>
-      <nav aria-label="Where you are" className="shell flex items-center gap-1.5 text-sm text-muted max-md:hidden">
+      {/* The cross stays in reach while the page scrolls: under the search on phones, under the header on computers. */}
+      <div className="shell sticky top-[4.250rem] z-20 h-0 lg:top-21">
+        <CloseItem className="absolute right-3 top-3 md:right-6 md:top-1 lg:right-10" />
+      </div>
+      <nav aria-label="Where you are" className="shell flex min-h-13 items-center gap-1.5 text-sm text-muted max-md:hidden">
         <Link href="/" className="py-3 hover:text-ink hover:underline">
           Home
         </Link>

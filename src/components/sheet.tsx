@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { closeButton } from "./close-button";
 import { Icon } from "./icons";
 
 type Props = {
@@ -37,7 +38,7 @@ export function Sheet({ open, onClose, label, side, children }: Props) {
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="absolute right-3 top-3 z-10 grid size-11 cursor-pointer place-items-center rounded-full bg-white text-ink"
+            className={`absolute right-3 top-3 z-10 ${closeButton}`}
           >
             <Icon name="close" />
           </button>

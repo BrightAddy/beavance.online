@@ -1,16 +1,27 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CartLine } from "@/lib/cart";
 import { getProduct, type Category, type Product } from "@/lib/catalogue";
 
 export type Filter = "All" | Category;
+
+export type Sort = "picked" | "low" | "high";
 
 type Shop = {
   query: string;
   setQuery: (query: string) => void;
   filter: Filter;
   setFilter: (filter: Filter) => void;
+  sort: Sort;
+  setSort: (sort: Sort) => void;
+  /** The homepage list keeps its category and length while someone looks at an item. */
+  feedFilter: Filter;
+  feedLimit: number;
+  setFeed: (filter: Filter, limit: number) => void;
+  /** Goes back to the last page that was not an item, or to the shop if there was none. */
+  leaveItem: () => void;
   /** Only show stores in this area, such as Circle. Empty for all of Ghana. */
   place: string;
   setPlace: (place: string) => void;
@@ -27,6 +38,9 @@ type Shop = {
   /** A quantity of 0 removes the line. */
   setQuantity: (line: CartLine, quantity: number) => void;
 };
+
+/** Divides evenly into rows of two, four and five. */
+export const feedStep = 20;
 
 const ShopContext = createContext<Shop | null>(null);
 const storageKey = "beavance-cart";
@@ -49,6 +63,8 @@ const sameLine = (a: CartLine, b: CartLine) => a.slug === b.slug && a.option ===
 export function ShopProvider({ children }: { children: React.ReactNode }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("All");
+  const [sort, setSort] = useState<Sort>("picked");
+  const [feed, setFeedState] = useState<{ filter: Filter; limit: number }>({ filter: "All", limit: feedStep });
   const [place, setPlace] = useState("");
   const [preview, setPreview] = useState<Product | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -75,6 +91,42 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  // The pages opened so far, oldest first, and how far down each one the shopper was.
+  const pathname = usePathname();
+  const trail = useRef<{ path: string; scroll: number }[]>([]);
+  /** How many pages back the close button is going. */
+  const leaving = useRef(0);
+  // Runs before the new page's own scrolling is reported, which would overwrite the old page's place.
+  useLayoutEffect(() => {
+    const pages = trail.current;
+    if (leaving.current > 0) {
+      pages.splice(-leaving.current);
+      leaving.current = 0;
+      // The browser loses the place when it goes back several pages at once.
+      const top = pages.at(-1)?.scroll ?? 0;
+      requestAnimationFrame(() => window.scrollTo({ top, behavior: "instant" }));
+    } else if (pages.at(-2)?.path === pathname) pages.pop();
+    else if (pages.at(-1)?.path !== pathname) pages.push({ path: pathname, scroll: 0 });
+  }, [pathname]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const page = trail.current.at(-1);
+      if (page) page.scroll = window.scrollY;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const router = useRouter();
+  const leaveItem = useCallback(() => {
+    const pages = trail.current;
+    const list = pages.findLastIndex(({ path }) => !path.startsWith("/product/"));
+    if (list < 0) return router.push("/shop");
+    leaving.current = pages.length - 1 - list;
+    window.history.go(-leaving.current);
+  }, [router]);
+
   const value = useMemo<Shop>(() => {
     const cart = lines ?? [];
     return {
@@ -82,6 +134,12 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       setQuery,
       filter,
       setFilter,
+      sort,
+      setSort,
+      feedFilter: feed.filter,
+      feedLimit: feed.limit,
+      setFeed: (filter, limit) => setFeedState({ filter, limit }),
+      leaveItem,
       place,
       setPlace,
       menuOpen,
@@ -105,7 +163,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
             : current.filter((line) => !sameLine(line, target)),
         ),
     };
-  }, [query, filter, place, menuOpen, preview, lines, change]);
+  }, [query, filter, sort, feed, leaveItem, place, menuOpen, preview, lines, change]);
 
   return <ShopContext value={value}>{children}</ShopContext>;
 }

@@ -1,20 +1,16 @@
 "use client";
 
-import { useState } from "react";
 import { AreaSelect } from "@/components/area-select";
 import { CategoryChips } from "@/components/category-chips";
 import { PillSelect } from "@/components/pill-select";
 import { ProductGrid } from "@/components/product-grid";
-import { useShop } from "@/components/shop-context";
+import { useShop, type Sort } from "@/components/shop-context";
 import { StoreCard } from "@/components/store-card";
 import { withSponsored } from "@/lib/ads";
 import { getStore, matchesQuery, mixedProducts, storeAddress, storePlace, stores } from "@/lib/catalogue";
 
-type Sort = "picked" | "low" | "high";
-
 export function ShopView() {
-  const [sort, setSort] = useState<Sort>("picked");
-  const { query, setQuery, filter, setFilter, place, setPlace } = useShop();
+  const { query, setQuery, filter, setFilter, place, setPlace, sort, setSort } = useShop();
   const search = query.trim();
 
   const items = mixedProducts.filter((product) => {

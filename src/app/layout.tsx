@@ -47,7 +47,7 @@ export const viewport: Viewport = { themeColor: "#0a5a3a" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en-GH" className={`${funnelDisplay.variable} ${funnelSans.variable} ${cedi.variable}`}>
+    <html lang="en-GH" data-scroll-behavior="smooth" className={`${funnelDisplay.variable} ${funnelSans.variable} ${cedi.variable}`}>
       <body>
         <ShopProvider>
           <SiteHeader />

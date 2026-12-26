@@ -3,7 +3,7 @@ import { buildCatalogue, type Category, type Platform, type Product, type Stock,
 import { readRows, sellingOpen } from "./database";
 import { sampleProducts, sampleStores } from "./samples";
 
-type ShopRow = { id: string; slug: string; name: string; category: Category; area: string | null; city: string; platform: Platform; about: string };
+type ShopRow = { id: string; slug: string; name: string; category: Category; area: string | null; city: string; platform: Platform | null; about: string };
 
 export type StockRow = { option: string; position: number; quantity: number };
 
@@ -72,7 +72,7 @@ export const loadListings = cache(async (): Promise<{ stores: Store[]; products:
     // A store with nothing in it yet would only be an empty page to visit.
     stores: shops
       .filter((shop) => stocked.has(shop.slug))
-      .map(({ slug, name, category, area, city, platform, about }) => ({ slug, name, category, area: area ?? undefined, city, platform, about })),
+      .map(({ slug, name, category, area, city, platform, about }) => ({ slug, name, category, area: area ?? undefined, city, platform: platform ?? undefined, about })),
     products,
   };
 });

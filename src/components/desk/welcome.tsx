@@ -9,7 +9,7 @@ export function Welcome() {
       <div>
         <h1 className="title">Open your store</h1>
         <p className="mt-4 max-w-md text-lg leading-snug">
-          Put what you show on your lives in one place, with prices people can see and a link you can share.
+          Put what you sell in one place, with prices people can see and a link you can share.
         </p>
       </div>
       <section aria-labelledby="sign-in" className="md:row-span-2 md:self-start md:rounded-lg md:border md:border-line md:p-8">

@@ -177,11 +177,15 @@ function StoreRow({ store, seller, onChanged, open: startOpen = false }: Listing
                 </>
               )}
             </dd>
-            <dt className="text-muted">Goes live at</dt>
+            <dt className="text-muted">Their page</dt>
             <dd className="min-w-0">
-              <a href={store.live_url} target="_blank" rel="noopener noreferrer" className="block truncate font-medium underline underline-offset-4">
-                {pageName(store.platform, store.live_url).replace("https://", "")} on {store.platform}
-              </a>
+              {store.platform && store.live_url ? (
+                <a href={store.live_url} target="_blank" rel="noopener noreferrer" className="block truncate font-medium underline underline-offset-4">
+                  {pageName(store.platform, store.live_url).replace("https://", "")} on {store.platform}
+                </a>
+              ) : (
+                <span className="font-medium">None. Call the seller to check the store.</span>
+              )}
             </dd>
             <dt className="text-muted">Store link</dt>
             <dd className="font-medium">beavance.online/{store.slug}</dd>

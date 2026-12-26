@@ -39,7 +39,7 @@ npm run test:db    # checks who can see and change what
 
 Then put `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321` and `NEXT_PUBLIC_SUPABASE_KEY=` with the publishable key it prints in `.env.local`, and run `npm run dev`. Sign in with 020 000 0001 and the code 123456. The other test numbers are in `supabase/config.jsonc`.
 
-The live project is `beavance` in Supabase (`bseoxioawtnqxaprzmmd`, Ireland), and the migration is already applied there. To set up another one, or finish that one from step 2:
+The live project is `beavance` in Supabase (`bseoxioawtnqxaprzmmd`, Ireland), and the migrations are already applied there. To set up another one, or finish that one from step 2:
 
 1. Create a Supabase project, then run `npx supabase link` and `npx supabase db push`.
 2. Under Authentication, turn on phone sign-in with phone confirmations, turn off email sign-in, and set the "Send SMS" hook to the Postgres function `private.send_sms`.

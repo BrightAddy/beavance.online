@@ -27,7 +27,7 @@ export function StoreView({ slug }: { slug: string }) {
           <h1 className="title">{store.name}</h1>
           <p className="mt-2 max-w-xl text-lg leading-snug">{store.about}</p>
           <p className="mt-2 text-muted">
-            {storeAddress(store)}. Goes live on {store.platform}.
+            {storeAddress(store)}.{store.platform && ` Goes live on ${store.platform}.`}
           </p>
         </div>
         <div className="mt-5 flex items-center gap-3 rounded-lg bg-mist p-2 pl-4 lg:mt-0">

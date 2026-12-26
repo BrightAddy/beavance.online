@@ -12,7 +12,7 @@ export type Store = {
   /** The market or neighbourhood shoppers know, such as Circle in Accra. */
   area?: string;
   city: string;
-  platform: Platform;
+  platform?: Platform;
   about: string;
 };
 
@@ -52,7 +52,7 @@ export function storePlace(store: Store) {
   return store.area ?? store.city;
 }
 
-export function storeAddress(store: Store) {
+export function storeAddress(store: Pick<Store, "area" | "city">) {
   return store.area ? `${store.area}, ${store.city}` : store.city;
 }
 

@@ -4,10 +4,16 @@ import { useState } from "react";
 import { categories, type Category, type Platform } from "@/lib/catalogue";
 import { commissionPercent } from "@/lib/seller/commission";
 import { ask, database, explain, Problem, type SellerStore } from "@/lib/seller/database";
-import { pageLink, pageName } from "@/lib/seller/page-link";
+import { isLink, linkStart, pageLink, pageName } from "@/lib/seller/page-link";
 import { Choices, ErrorLine, Field, input } from "./fields";
 
-const platforms: Platform[] = ["TikTok", "Instagram", "Facebook"];
+/** A box that starts with a part of the link that never changes. */
+const linkBox =
+  "flex h-13 items-center rounded-md border border-line pl-4 hover:border-ink has-focus-visible:border-palm has-focus-visible:outline-3 has-focus-visible:outline-palm";
+const linkInput = "h-full min-w-0 flex-1 bg-transparent pr-4 text-base font-medium outline-none!";
+
+const noPage = "None of these";
+const pages = ["TikTok", "Instagram", "Facebook", noPage] as const;
 
 const cities = [
   "Accra",
@@ -43,14 +49,15 @@ export function StoreForm({ store, onSaved }: { store?: SellerStore; onSaved: ()
   const [category, setCategory] = useState<Category | "">(store?.category ?? "");
   const [area, setArea] = useState(store?.area ?? "");
   const [city, setCity] = useState(store?.city ?? "");
-  const [platform, setPlatform] = useState<Platform | "">(store?.platform ?? "");
-  const [page, setPage] = useState(store ? pageName(store.platform, store.live_url) : "");
+  const [app, setApp] = useState<Platform | typeof noPage | "">(store ? (store.platform ?? noPage) : "");
+  const [page, setPage] = useState(store?.platform && store.live_url ? pageName(store.platform, store.live_url) : "");
   const [about, setAbout] = useState(store?.about ?? "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   const link = (ownLink ?? toLink(name)).replace(/-$/, ownLink === null ? "" : "-");
 
+  const platform = app === noPage || app === "" ? null : app;
   const liveUrl = platform && pageLink(platform, page);
 
   async function save() {
@@ -66,7 +73,9 @@ export function StoreForm({ store, onSaved }: { store?: SellerStore; onSaved: ()
       shop_about: about,
     };
     try {
-      if (!liveUrl) throw new Problem(`Check your ${platform} name. ${platform === "Facebook" ? "Type it" : "It has no spaces. Type it"} just as it shows on ${platform}.`);
+      if (platform && !liveUrl) {
+        throw new Problem(`Check your ${platform} name.${platform === "Facebook" ? "" : " It has no spaces."} Type it just as it shows on ${platform}.`);
+      }
       if (store) {
         await ask(database.rpc("update_shop", details));
       } else {
@@ -119,7 +128,7 @@ export function StoreForm({ store, onSaved }: { store?: SellerStore; onSaved: ()
       ) : (
         <Field label="Store link" help="Put this in your bio. You cannot change it later.">
           {(props) => (
-            <span className="flex h-13 items-center rounded-md border border-line pl-4 hover:border-ink has-focus-visible:border-palm has-focus-visible:outline-3 has-focus-visible:outline-palm">
+            <span className={linkBox}>
               <span className="text-muted">beavance.online/</span>
               <input
                 {...props}
@@ -129,7 +138,7 @@ export function StoreForm({ store, onSaved }: { store?: SellerStore; onSaved: ()
                 spellCheck={false}
                 value={link}
                 onChange={(event) => setOwnLink(toLink(event.target.value))}
-                className="h-full min-w-0 flex-1 bg-transparent pr-4 text-base font-medium outline-none!"
+                className={linkInput}
               />
             </span>
           )}
@@ -170,36 +179,42 @@ export function StoreForm({ store, onSaved }: { store?: SellerStore; onSaved: ()
           )}
         </Field>
       </div>
-      <Choices label="Where do you go live?" values={platforms} value={platform} onChange={setPlatform} />
+      <Choices label="Do you sell on any of these?" values={pages} value={app} onChange={setApp} />
+      {app === noPage && <p className="text-muted">That is fine. We may call you to check your store. You can add a page later.</p>}
       {platform && (
         <Field
           label={`Your ${platform} name`}
           help={
             liveUrl ? (
               <>
-                We will look at this page to check your store is yours.{" "}
+                {platform === "Facebook" && /\s/.test(page.trim())
+                  ? "Facebook links have no spaces, so we will search Facebook for this name."
+                  : "We will look at this page to check your store is yours."}{" "}
                 <a href={liveUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-ink underline underline-offset-4">
-                  See if it opens your page
+                  See what it opens
                 </a>
               </>
             ) : (
-              "Just the name. We make the link for you."
+              `Type your ${platform} name to finish the link.`
             )
           }
         >
           {(props) => (
-            <input
-              {...props}
-              required
-              maxLength={300}
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              placeholder={platform === "Facebook" ? "Ama's Closet" : "@amascloset"}
-              value={page}
-              onChange={(event) => setPage(event.target.value)}
-              className={input}
-            />
+            <span className={linkBox}>
+              {!isLink(page) && <span className="text-muted">{linkStart(platform)}</span>}
+              <input
+                {...props}
+                required
+                maxLength={300}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                placeholder="amascloset"
+                value={page}
+                onChange={(event) => setPage(pageName(platform, event.target.value))}
+                className={linkInput}
+              />
+            </span>
           )}
         </Field>
       )}

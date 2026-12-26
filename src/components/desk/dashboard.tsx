@@ -56,7 +56,7 @@ export function Dashboard() {
       <ErrorLine>{error}</ErrorLine>
       {items.length === 0 ? (
         <p className="mt-3 rounded-lg bg-mist px-6 py-12 text-center text-lg">
-          Nothing here yet. Add the first thing you will show on your next live.
+          Nothing here yet. Add the first thing you want to sell.
         </p>
       ) : (
         <ul className="mt-2 divide-y divide-line">

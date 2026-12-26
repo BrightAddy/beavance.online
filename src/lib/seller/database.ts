@@ -17,8 +17,9 @@ export type SellerStore = {
   category: Category;
   area: string | null;
   city: string;
-  platform: Platform;
-  live_url: string;
+  /** Both are null when the seller has no page. */
+  platform: Platform | null;
+  live_url: string | null;
   about: string;
   status: StoreStatus;
   note: string | null;

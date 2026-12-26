@@ -79,7 +79,9 @@ test("a shop can be opened once, under a free link", async () => {
   await must(ama.client.rpc("open_shop", shop));
   await refused(ama.client.rpc("open_shop", { ...shop, shop_slug: "second-shop" }), /duplicate key/);
   await refused(kofi.client.rpc("open_shop", shop), /link_taken/);
-  await must(kofi.client.rpc("open_shop", { ...shop, shop_name: "Kofi", shop_slug: "test-kofi" }));
+  // Kofi has no page. A page needs both its app and its link.
+  await refused(kofi.client.rpc("open_shop", { ...shop, shop_slug: "test-kofi", shop_live_url: null }), /check constraint/);
+  await must(kofi.client.rpc("open_shop", { ...shop, shop_name: "Kofi", shop_slug: "test-kofi", shop_platform: null, shop_live_url: null }));
 });
 
 test("nothing shows until the admin approves", async () => {

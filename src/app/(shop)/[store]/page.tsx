@@ -1,33 +1,35 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getStore, getStoreProducts, stores } from "@/lib/catalogue";
+import { sellingOpen } from "@/lib/database";
+import { loadCatalogue } from "@/lib/load-catalogue";
 import { shareUrl } from "@/lib/photos";
 import { StoreView } from "@/views/store";
 
 type Props = { params: Promise<{ store: string }> };
 
-export const dynamicParams = false;
-
-export function generateStaticParams() {
+export async function generateStaticParams() {
+  const { stores } = await loadCatalogue();
   return stores.map(({ slug }) => ({ store: slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { getStore, getStoreProducts } = await loadCatalogue();
   const store = getStore((await params).store);
   if (!store) return {};
-  const image = { url: shareUrl(getStoreProducts(store.slug)[0].slug), width: 960, height: 1200 };
+  const image = { url: shareUrl(getStoreProducts(store.slug)[0].photos[0]) };
   return {
     title: store.name,
-    description: store.about,
+    description: store.about || `${store.name} on Beavance`,
     alternates: { canonical: `/${store.slug}` },
     // Sample stores should not turn up in search results.
-    robots: { index: false },
+    robots: { index: sellingOpen },
     openGraph: { title: store.name, description: store.about, images: [image] },
   };
 }
 
 export default async function Page({ params }: Props) {
+  const { getStore } = await loadCatalogue();
   const store = getStore((await params).store);
   if (!store) notFound();
-  return <StoreView store={store} />;
+  return <StoreView slug={store.slug} />;
 }

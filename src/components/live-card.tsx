@@ -1,12 +1,14 @@
 "use client";
 
-import { formatCedi, getProduct, getStore } from "@/lib/catalogue";
+import { formatCedi } from "@/lib/catalogue";
 import type { Live } from "@/lib/lives";
+import { useCatalogue } from "./catalogue-context";
 import { Photo } from "./photo";
 import { useShop } from "./shop-context";
 
 export function LiveCard({ live }: { live: Live }) {
   const { setPreview } = useShop();
+  const { getProduct, getStore } = useCatalogue();
   const product = getProduct(live.productSlug)!;
   const store = getStore(product.storeSlug)!;
 
@@ -27,7 +29,7 @@ export function LiveCard({ live }: { live: Live }) {
       </span>
       <span className="flex w-full items-center gap-3 rounded-md bg-white p-2">
         <span className="size-14 shrink-0 overflow-hidden rounded-sm bg-mist">
-          <Photo name={`${product.slug}-1`} alt="" sizes="56px" />
+          <Photo name={product.photos[0]} alt="" sizes="56px" />
         </span>
         <span className="min-w-0">
           <span className="block truncate font-medium">{product.name}</span>

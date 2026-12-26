@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { categories, categoryPhotos, formatCedi } from "@/lib/catalogue";
+import { sellHref, sellingOpen } from "@/lib/database";
 import { bargainPrice } from "@/lib/picks";
 import { releaseAfterClick } from "@/lib/pointer";
 import { CategoryLink } from "./category-link";
@@ -17,7 +18,8 @@ const link = "flex h-18 items-center whitespace-nowrap px-3 font-medium underlin
 const tab = "flex h-11 shrink-0 items-center border-b-3 border-transparent px-3 font-medium aria-[current=true]:border-white";
 
 const moreLinks = [
-  { href: "/#lives", label: "Lives" },
+  // Lives are samples until sellers can connect their own.
+  ...(sellingOpen ? [] : [{ href: "/#lives", label: "Lives" }]),
   { href: "/#budget", label: `Under ${formatCedi(bargainPrice)}` },
   { href: "/stores", label: "Stores" },
 ];
@@ -28,7 +30,7 @@ export function SiteHeader() {
 
   return (
     <>
-      <p className="bg-ink px-4 py-1.5 text-center text-sm text-white">Opening soon. Items and stores are samples.</p>
+      <p className="bg-ink px-4 py-1.5 text-center text-sm text-white">{sellingOpen ? "Buying opens soon. Have a look at what is coming." : "Opening soon. Items and stores are samples."}</p>
       {/* On phones the logo row scrolls away and the search stays. */}
       <header className="sticky -top-14 z-30 bg-palm text-white [--dot:var(--color-white)] [--focus:var(--color-white)] lg:top-0" onClick={releaseAfterClick}>
         <div className="shell flex flex-wrap items-center lg:h-18 lg:flex-nowrap">
@@ -46,7 +48,7 @@ export function SiteHeader() {
           <div className="order-last w-full pb-2.5 lg:order-none lg:ml-3 lg:w-auto lg:flex-1 lg:pb-0">
             <SearchBox />
           </div>
-          <Link href="/#sell" className="ml-auto flex h-11 items-center px-3 font-medium underline-offset-4 hover:underline lg:ml-2">
+          <Link href={sellHref} className="ml-auto flex h-11 items-center px-3 font-medium underline-offset-4 hover:underline lg:ml-2">
             Sell
           </Link>
           <Link
@@ -106,7 +108,7 @@ export function SiteHeader() {
               </li>
             ))}
           </ul>
-          <Link href="/#sell" className="button mt-6 w-full">
+          <Link href={sellHref} className="button mt-6 w-full">
             Sell on Beavance
           </Link>
         </div>

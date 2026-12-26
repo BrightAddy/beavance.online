@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { sellHref } from "@/lib/database";
 import { releaseAfterClick } from "@/lib/pointer";
 import { Icon } from "./icons";
 import { useShop } from "./shop-context";
@@ -37,7 +38,7 @@ export function BottomBar() {
         </span>
         Cart
       </Link>
-      <Link href="/#sell" className={item}>
+      <Link href={sellHref} className={item}>
         <Icon name="sell" />
         Sell
       </Link>

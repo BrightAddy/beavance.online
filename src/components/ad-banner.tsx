@@ -1,10 +1,14 @@
+"use client";
+
 import Link from "next/link";
 import type { Ad } from "@/lib/ads";
-import { formatCedi, getProduct, getStore } from "@/lib/catalogue";
+import { formatCedi } from "@/lib/catalogue";
+import { useCatalogue } from "./catalogue-context";
 import { Photo } from "./photo";
 
 /** A vendor's paid banner. Always carries the word "Ad". */
 export function AdBanner({ ad, wide = false }: { ad: Ad; wide?: boolean }) {
+  const { getStore, getProduct } = useCatalogue();
   const store = getStore(ad.storeSlug)!;
   const product = getProduct(ad.productSlug)!;
 
@@ -18,7 +22,7 @@ export function AdBanner({ ad, wide = false }: { ad: Ad; wide?: boolean }) {
         className={`absolute inset-y-0 right-0 -z-10 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_35%)] ${wide ? "w-[58%] lg:w-[44%]" : "w-[60%]"}`}
       >
         <Photo
-          name={`${product.slug}-${ad.photo}`}
+          name={product.photos[ad.photo - 1]}
           alt=""
           sizes={wide ? "(min-width: 1024px) 44vw, 58vw" : "(min-width: 1024px) 24vw, 52vw"}
           className="zoom"

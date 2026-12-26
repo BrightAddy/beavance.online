@@ -1,15 +1,17 @@
 "use client";
 
 import { AreaSelect } from "@/components/area-select";
+import { useCatalogue } from "@/components/catalogue-context";
 import { CategoryChips } from "@/components/category-chips";
 import { PillSelect } from "@/components/pill-select";
 import { ProductGrid } from "@/components/product-grid";
 import { useShop, type Sort } from "@/components/shop-context";
 import { StoreCard } from "@/components/store-card";
 import { withSponsored } from "@/lib/ads";
-import { getStore, matchesQuery, mixedProducts, storeAddress, storePlace, stores } from "@/lib/catalogue";
+import { matchesQuery, storeAddress, storePlace } from "@/lib/catalogue";
 
 export function ShopView() {
+  const { getStore, mixedProducts, stores } = useCatalogue();
   const { query, setQuery, filter, setFilter, place, setPlace, sort, setSort } = useShop();
   const search = query.trim();
 

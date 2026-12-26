@@ -5,12 +5,16 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:start": "npx supabase@3 start -x studio,imgproxy,vector,logflare,edge-runtime,mailpit,postgres-meta,supavisor",
+    "db:reset": "npx supabase@3 db reset",
+    "test:db": "node --test tests/database.test.mjs"
   },
   "engines": {
     "node": ">=20.9.0"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

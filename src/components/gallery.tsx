@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { productPhotos, type Product } from "@/lib/catalogue";
+import type { Product } from "@/lib/catalogue";
 import { Icon } from "./icons";
 import { Photo } from "./photo";
 
@@ -9,7 +9,7 @@ import { Photo } from "./photo";
 export function Gallery({ product, sizes, priority, page = false }: { product: Product; sizes: string; priority?: boolean; /** Square photos, with the small ones down the side on computers. */ page?: boolean }) {
   const track = useRef<HTMLUListElement>(null);
   const [current, setCurrent] = useState(0);
-  const photos = productPhotos(product);
+  const { photos } = product;
 
   function show(index: number) {
     const list = track.current;

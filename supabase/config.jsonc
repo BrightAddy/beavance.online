@@ -1,0 +1,32 @@
+// Settings for running the database on your own computer. The live project is set up in the
+// Supabase dashboard: see "The database" in the README.
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "beavance",
+  "db": { "major_version": 17 },
+  "storage": { "enabled": true, "file_size_limit": "1MiB" },
+  "auth": {
+    "enabled": true,
+    "site_url": "http://127.0.0.1:3000",
+    "enable_signup": true,
+    "rate_limit": { "sms_sent": 100, "sign_in_sign_ups": 200, "token_verifications": 200 },
+    "email": { "enabled": false },
+    "sms": {
+      "enabled": true,
+      "enable_confirmations": true,
+      "max_frequency": "5s",
+      // Made-up numbers that sign in with these codes. No text is sent to them.
+      "test_otp": {
+        "233200000001": "123456",
+        "233200000002": "123456",
+        "233200000003": "123456",
+        "233200000009": "123456"
+      },
+      // Never used, because the hook below sends the texts. The command line tool turns phone sign-in off without it.
+      "twilio": { "enabled": true, "account_sid": "unused", "message_service_sid": "unused", "auth_token": "unused" }
+    },
+    "hook": {
+      "send_sms": { "enabled": true, "uri": "pg-functions://postgres/private/send_sms" }
+    }
+  }
+}

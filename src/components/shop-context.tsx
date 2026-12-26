@@ -3,7 +3,8 @@
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CartLine } from "@/lib/cart";
-import { getProduct, type Category, type Product } from "@/lib/catalogue";
+import type { Category, Product } from "@/lib/catalogue";
+import { useCatalogue } from "./catalogue-context";
 
 export type Filter = "All" | Category;
 
@@ -45,7 +46,7 @@ export const feedStep = 20;
 const ShopContext = createContext<Shop | null>(null);
 const storageKey = "beavance-cart";
 
-function readCart(): CartLine[] {
+function readCart(getProduct: (slug: string) => Product | undefined): CartLine[] {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
     if (!Array.isArray(saved)) return [];
@@ -61,6 +62,7 @@ function readCart(): CartLine[] {
 const sameLine = (a: CartLine, b: CartLine) => a.slug === b.slug && a.option === b.option;
 
 export function ShopProvider({ children }: { children: React.ReactNode }) {
+  const { getProduct } = useCatalogue();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("All");
   const [sort, setSort] = useState<Sort>("picked");
@@ -72,16 +74,16 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   const [lines, setLines] = useState<CartLine[] | null>(null);
 
   useEffect(() => {
-    setLines(readCart());
+    setLines(readCart(getProduct));
     // Keep the cart the same in every open tab.
-    const onStorage = (event: StorageEvent) => event.key === storageKey && setLines(readCart());
+    const onStorage = (event: StorageEvent) => event.key === storageKey && setLines(readCart(getProduct));
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
-  }, []);
+  }, [getProduct]);
 
   const change = useCallback((update: (lines: CartLine[]) => CartLine[]) => {
     setLines((current) => {
-      const next = update(current ?? readCart());
+      const next = update(current ?? readCart(getProduct));
       try {
         localStorage.setItem(storageKey, JSON.stringify(next));
       } catch {
@@ -89,7 +91,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       }
       return next;
     });
-  }, []);
+  }, [getProduct]);
 
   // The pages opened so far, oldest first, and how far down each one the shopper was.
   const pathname = usePathname();

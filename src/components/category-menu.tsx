@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { categories, products, type Category } from "@/lib/catalogue";
+import { categories, type Category } from "@/lib/catalogue";
+import { useCatalogue } from "./catalogue-context";
 import { CategoryLink } from "./category-link";
 import { Icon } from "./icons";
 import { Photo } from "./photo";
 
 /** The Categories button on computers. Its panel lists every category, with items from the one pointed at. */
 export function CategoryMenu({ className }: { className: string }) {
+  const { products } = useCatalogue();
   const [open, setOpen] = useState(false);
   const [shown, setShown] = useState<Category>(categories[0]);
   const wrapper = useRef<HTMLDivElement>(null);
@@ -75,7 +77,7 @@ export function CategoryMenu({ className }: { className: string }) {
                   <li key={product.slug}>
                     <Link href={`/product/${product.slug}`} className="group block text-center text-sm leading-tight">
                       <span className="mb-2 block aspect-square overflow-hidden rounded-full bg-mist">
-                        <Photo name={`${product.slug}-1`} alt="" sizes="150px" className="zoom" />
+                        <Photo name={product.photos[0]} alt="" sizes="150px" className="zoom" />
                       </span>
                       {product.name}
                     </Link>

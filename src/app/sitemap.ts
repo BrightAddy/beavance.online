@@ -1,8 +1,12 @@
 import type { MetadataRoute } from "next";
+import { sellingOpen } from "@/lib/database";
+import { loadCatalogue } from "@/lib/load-catalogue";
 
-export const dynamic = "force-static";
+export const revalidate = 3600;
 
-// Sample stores and items are left out until real vendors join.
-export default function sitemap(): MetadataRoute.Sitemap {
-  return [{ url: "https://beavance.online/" }, { url: "https://beavance.online/shop" }, { url: "https://beavance.online/stores" }];
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const { stores, products } = await loadCatalogue();
+  // Sample stores and items are left out.
+  const real = sellingOpen ? [...stores.map(({ slug }) => `/${slug}`), ...products.map(({ slug }) => `/product/${slug}`)] : [];
+  return ["/", "/shop", "/stores", ...real].map((path) => ({ url: `https://beavance.online${path}` }));
 }

@@ -2,24 +2,28 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useCatalogue } from "@/components/catalogue-context";
 import { Icon } from "@/components/icons";
 import { Photo } from "@/components/photo";
 import { Price } from "@/components/price";
 import { ProductGrid } from "@/components/product-grid";
 import { QuantitySelect } from "@/components/quantity-select";
 import { useShop } from "@/components/shop-context";
-import { cartItems, cartTotal, lineKey, type CartItem } from "@/lib/cart";
-import { formatCedi, mixedProducts, storeAddress, stores } from "@/lib/catalogue";
+import { cartItems, cartTotal, lineKey, lineStock, type CartItem } from "@/lib/cart";
+import { formatCedi, storeAddress } from "@/lib/catalogue";
 
 const tick = "size-5.5 shrink-0 cursor-pointer accent-palm";
 
 export function CartView() {
+  const catalogue = useCatalogue();
+  const { mixedProducts, stores } = catalogue;
   const { cart, cartReady, setQuantity } = useShop();
   /** Items the shopper is leaving for later. Everything else is being bought. */
   const [skipped, setSkipped] = useState<string[]>([]);
 
-  const items = cartItems(cart);
-  const chosen = items.filter(({ line }) => !skipped.includes(lineKey(line)));
+  const items = cartItems(cart, catalogue);
+  const buyable = items.filter((item) => lineStock(item) > 0);
+  const chosen = buyable.filter(({ line }) => !skipped.includes(lineKey(line)));
   const chosenCount = chosen.reduce((sum, { line }) => sum + line.quantity, 0);
   const storeCount = new Set(chosen.map(({ product }) => product.storeSlug)).size;
   const more = mixedProducts.filter((product) => !items.some((item) => item.product === product)).slice(0, 10);
@@ -43,8 +47,14 @@ export function CartView() {
         <div className="mt-3 lg:grid lg:grid-cols-[1fr_22rem] lg:items-start lg:gap-14">
           <div>
             <label className="flex h-12 w-fit cursor-pointer items-center gap-3 font-medium">
-              <input type="checkbox" className={tick} checked={chosen.length === items.length} onChange={(event) => choose(items, event.target.checked)} />
-              Select all ({items.length})
+              <input
+                type="checkbox"
+                className={tick}
+                disabled={buyable.length === 0}
+                checked={buyable.length > 0 && chosen.length === buyable.length}
+                onChange={(event) => choose(buyable, event.target.checked)}
+              />
+              Select all ({buyable.length})
             </label>
             {stores.map((store) => {
               const fromStore = items.filter(({ product }) => product.storeSlug === store.slug);
@@ -67,11 +77,17 @@ export function CartView() {
                             type="checkbox"
                             className={tick}
                             aria-label={`Buy ${product.name} now`}
+                            disabled={lineStock(item) === 0}
                             checked={chosen.includes(item)}
                             onChange={(event) => choose([item], event.target.checked)}
                           />
-                          <Link href={`/product/${product.slug}`} className="size-26 shrink-0 overflow-hidden rounded-md bg-mist lg:size-34" tabIndex={-1} aria-hidden="true">
-                            <Photo name={`${product.slug}-1`} alt="" sizes="136px" />
+                          <Link
+                            href={`/product/${product.slug}`}
+                            className="size-26 shrink-0 overflow-hidden rounded-md bg-mist lg:size-34"
+                            tabIndex={-1}
+                            aria-hidden="true"
+                          >
+                            <Photo name={product.photos[0]} alt="" sizes="136px" />
                           </Link>
                           <div className="min-w-0 flex-1 self-stretch">
                             <div className="flex items-start justify-between gap-2">
@@ -94,8 +110,21 @@ export function CartView() {
                             )}
                             <div className="mt-1.5 flex items-center justify-between gap-2">
                               <Price amount={product.price} className="text-[1.375rem]" />
-                              <QuantitySelect value={line.quantity} onChange={(quantity) => setQuantity(line, quantity)} label={`How many ${product.name}`} className="w-20" />
+                              {lineStock(item) > 0 ? (
+                                <QuantitySelect
+                                  value={line.quantity}
+                                  limit={lineStock(item)}
+                                  onChange={(quantity) => setQuantity(line, quantity)}
+                                  label={`How many ${product.name}`}
+                                  className="w-20"
+                                />
+                              ) : (
+                                <span className="rounded-sm bg-ink px-2 py-1 text-sm font-semibold text-white">Sold out</span>
+                              )}
                             </div>
+                            {lineStock(item) > 0 && lineStock(item) < line.quantity && (
+                              <p className="mt-1 text-sm font-medium text-alert">Only {lineStock(item)} left</p>
+                            )}
                           </div>
                         </li>
                       );

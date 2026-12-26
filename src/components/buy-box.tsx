@@ -1,7 +1,9 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { formatCedi, type Product } from "@/lib/catalogue";
+import { QuantitySelect } from "./quantity-select";
 import { useShop } from "./shop-context";
 
 /** Keeps the button in view on phones: at the foot of the preview, or above the bottom bar on an item's page. */
@@ -11,8 +13,10 @@ const sticky = {
 };
 
 export function BuyBox({ product, place }: { product: Product; place: keyof typeof sticky }) {
-  const { addToCart, setCartOpen, setPreview } = useShop();
+  const router = useRouter();
+  const { addToCart, setPreview } = useShop();
   const [choice, setChoice] = useState<string | null>(null);
+  const [quantity, setQuantity] = useState(1);
   const [missing, setMissing] = useState(false);
   const [added, setAdded] = useState(false);
   const choices = useRef<HTMLFieldSetElement>(null);
@@ -24,7 +28,7 @@ export function BuyBox({ product, place }: { product: Product; place: keyof type
       choices.current?.scrollIntoView({ block: "center" });
       return;
     }
-    addToCart(product.slug, choice);
+    addToCart(product.slug, choice, quantity);
     setAdded(true);
   }
 
@@ -52,6 +56,22 @@ export function BuyBox({ product, place }: { product: Product; place: keyof type
           </div>
         </fieldset>
       )}
+      {place === "page" && (
+        <div className={options ? "mt-4" : undefined}>
+          <p className="mb-2 font-medium" aria-hidden="true">
+            Quantity
+          </p>
+          <QuantitySelect
+            label="Quantity"
+            value={quantity}
+            onChange={(value) => {
+              setQuantity(value);
+              setAdded(false);
+            }}
+            className="w-24"
+          />
+        </div>
+      )}
       <p id="choice-missing" role="alert" className="mt-2 font-medium text-alert empty:hidden">
         {missing && `Choose a ${options?.label.toLowerCase()} first`}
       </p>
@@ -61,7 +81,7 @@ export function BuyBox({ product, place }: { product: Product; place: keyof type
           onClick={() => {
             if (!added) return add();
             setPreview(null);
-            setCartOpen(true);
+            router.push("/cart");
           }}
           className={`button h-14 w-full text-lg ${added ? "bg-ink hover:bg-ink" : ""}`}
         >

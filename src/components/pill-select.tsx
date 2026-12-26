@@ -5,7 +5,7 @@ type Props = { label: string; icon?: IconName; value: string; onChange: (value: 
 /** A rounded picker that opens the phone's own list. */
 export function PillSelect({ label, icon, value, onChange, children }: Props) {
   return (
-    <label className="relative flex h-11 shrink-0 items-center rounded-full border border-line bg-white hover:border-ink has-focus-visible:outline-3 has-focus-visible:outline-palm">
+    <label className="relative flex h-11 shrink-0 items-center rounded-full border border-line bg-white text-ink hover:border-ink has-focus-visible:outline-3 has-focus-visible:outline-palm">
       {icon && <Icon name={icon} className="pointer-events-none absolute left-3 size-5" />}
       <span className="sr-only">{label}</span>
       <select

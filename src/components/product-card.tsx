@@ -9,9 +9,9 @@ import { Photo } from "./photo";
 import { Price } from "./price";
 import { useShop } from "./shop-context";
 
-type Props = { product: Product; sizes: string; showStore?: boolean; priority?: boolean; /** Labels the item if its place in the list is paid for. */ showAds?: boolean };
+type Props = { product: Product; sizes: string; showStore?: boolean; priority?: boolean; /** Labels the item if its place in the list is paid for. */ showAds?: boolean; /** Photo, name and price only. */ compact?: boolean };
 
-export function ProductCard({ product, sizes, showStore = false, priority, showAds = false }: Props) {
+export function ProductCard({ product, sizes, showStore = false, priority, showAds = false, compact = false }: Props) {
   const { setPreview, addToCart } = useShop();
   const [added, setAdded] = useState(false);
   const store = getStore(product.storeSlug)!;
@@ -41,26 +41,28 @@ export function ProductCard({ product, sizes, showStore = false, priority, showA
         </div>
         <h3 className="mt-2 truncate text-[0.9375rem] leading-tight">{product.name}</h3>
         {/* As tall as the cart button that sits beside it. */}
-        <p className="flex h-10 items-center">
-          <Price amount={product.price} className="text-[1.375rem]" />
+        <p className={`flex items-center ${compact ? "h-8" : "h-10"}`}>
+          <Price amount={product.price} className={compact ? "text-xl" : "text-[1.375rem]"} />
         </p>
       </Link>
-      <div className="relative">
-        {showStore && (
-          <Link href={`/${store.slug}`} className="block truncate py-0.5 text-sm text-muted hover:text-ink hover:underline">
-            {store.name}
-            <span className="hidden sm:inline">, {storePlace(store)}</span>
-          </Link>
-        )}
-        <button
-          type="button"
-          onClick={add}
-          aria-label={`Add ${product.name} to cart`}
-          className={`absolute bottom-full right-0 mb-0.5 grid h-9 w-12 cursor-pointer place-items-center rounded-full border after:absolute after:-inset-1 ${added ? "border-ink bg-ink text-white" : "border-ink bg-white hover:border-palm hover:bg-palm hover:text-white"}`}
-        >
-          <Icon name={added ? "check" : "add"} className="size-5.5" />
-        </button>
-      </div>
+      {!compact && (
+        <div className="relative">
+          {showStore && (
+            <Link href={`/${store.slug}`} className="block truncate py-0.5 text-sm text-muted hover:text-ink hover:underline">
+              {store.name}
+              <span className="hidden sm:inline">, {storePlace(store)}</span>
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={add}
+            aria-label={`Add ${product.name} to cart`}
+            className={`absolute bottom-full right-0 mb-0.5 grid h-9 w-12 cursor-pointer place-items-center rounded-full border after:absolute after:-inset-1 ${added ? "border-ink bg-ink text-white" : "border-ink bg-white hover:border-palm hover:bg-palm hover:text-white"}`}
+          >
+            <Icon name={added ? "check" : "add"} className="size-5.5" />
+          </button>
+        </div>
+      )}
       {showAds && isSponsored(product) && (
         <span className="pointer-events-none absolute left-2 top-2 rounded-sm bg-white px-2 py-0.5 text-xs font-semibold ring-1 ring-line">Sponsored</span>
       )}

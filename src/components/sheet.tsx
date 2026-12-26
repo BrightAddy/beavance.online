@@ -7,8 +7,8 @@ type Props = {
   open: boolean;
   onClose: () => void;
   label: string;
-  /** Where the panel sits: "left" and "right" are full height, "preview" rises from the bottom on phones. */
-  side: "left" | "right" | "preview";
+  /** Where the panel sits: "left" is full height, "preview" rises from the bottom on phones. */
+  side: "left" | "preview";
   children: React.ReactNode;
 };
 

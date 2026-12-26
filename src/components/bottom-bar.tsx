@@ -10,7 +10,7 @@ const item = "relative flex min-h-15 cursor-pointer flex-col items-center justif
 
 /** Phone navigation, like an app. */
 export function BottomBar() {
-  const { cartCount, setCartOpen, setMenuOpen } = useShop();
+  const { cartCount, setMenuOpen } = useShop();
 
   return (
     <nav
@@ -30,13 +30,13 @@ export function BottomBar() {
         <Icon name="stores" />
         Stores
       </Link>
-      <button type="button" className={item} onClick={() => setCartOpen(true)}>
+      <Link href="/cart" className={item}>
         <span className="relative">
           <Icon name="cart" />
           {cartCount > 0 && <CartBadge count={cartCount} />}
         </span>
         Cart
-      </button>
+      </Link>
       <Link href="/#sell" className={item}>
         <Icon name="sell" />
         Sell

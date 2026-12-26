@@ -16,7 +16,7 @@ export function ProductView({ product }: { product: Product }) {
   const similar = [
     ...elsewhere.filter((other) => other.category === product.category),
     ...elsewhere.filter((other) => other.category !== product.category),
-  ].slice(0, 18);
+  ].slice(0, 20);
 
   return (
     <main>

@@ -86,6 +86,21 @@ h2 {
   }
 }
 
+/* The cart down the side of the page, where the screen is wide enough to spare the room. */
+@media (min-width: 75rem) {
+  .cart-rail {
+    display: flex;
+  }
+
+  body:has(.cart-rail) {
+    padding-right: 13rem;
+  }
+
+  body:has(.cart-rail) .to-top {
+    right: 13.750rem;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
@@ -114,20 +129,10 @@ h2 {
   }
 }
 
-.sheet-left,
-.sheet-right {
+.sheet-left {
   top: 0;
   height: 100dvh;
-  width: min(26rem, 100vw);
-}
-
-.sheet-left {
   width: min(22rem, 86vw);
-}
-
-.sheet-right {
-  left: auto;
-  right: 0;
 }
 
 .sheet-preview {
@@ -160,11 +165,7 @@ html:has(dialog[open]) {
     --from: -100% 0;
   }
 
-  .sheet-right {
-    --from: 100% 0;
-  }
-
-  .sheet-preview {
+    .sheet-preview {
     --from: 0 100%;
 
     @media (min-width: 48rem) {

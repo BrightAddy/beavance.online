@@ -8,8 +8,8 @@ import { Icon } from "./icons";
 import { ProductGrid } from "./product-grid";
 import type { Filter } from "./shop-context";
 
-/** Divides evenly into rows at every screen width but one. */
-const step = 18;
+/** Divides evenly into rows of two, four and five. */
+const step = 20;
 
 /** The long mixed list on the homepage. Categories change it in place. */
 export function ProductFeed({ products }: { products: Product[] }) {

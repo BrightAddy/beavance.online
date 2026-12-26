@@ -1,11 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { BottomBar } from "@/components/bottom-bar";
-import { Cart } from "@/components/cart";
+import { CartRail } from "@/components/cart-rail";
 import { QuickPreview } from "@/components/quick-preview";
 import { ShopProvider } from "@/components/shop-context";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { ToTop } from "@/components/to-top";
 import "./globals.css";
 
 const funnelDisplay = localFont({
@@ -54,7 +55,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <SiteFooter />
           <BottomBar />
           <QuickPreview />
-          <Cart />
+          <CartRail />
+          <ToTop />
         </ShopProvider>
       </body>
     </html>

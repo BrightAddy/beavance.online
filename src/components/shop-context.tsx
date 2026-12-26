@@ -1,11 +1,10 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import type { CartLine } from "@/lib/cart";
 import { getProduct, type Category, type Product } from "@/lib/catalogue";
 
 export type Filter = "All" | Category;
-
-export type CartLine = { slug: string; option: string | null; quantity: number };
 
 type Shop = {
   query: string;
@@ -22,9 +21,9 @@ type Shop = {
   setPreview: (product: Product | null) => void;
   cart: CartLine[];
   cartCount: number;
-  cartOpen: boolean;
-  setCartOpen: (open: boolean) => void;
-  addToCart: (slug: string, option: string | null) => void;
+  /** False until the saved cart has been read. */
+  cartReady: boolean;
+  addToCart: (slug: string, option: string | null, quantity?: number) => void;
   /** A quantity of 0 removes the line. */
   setQuantity: (line: CartLine, quantity: number) => void;
 };
@@ -53,7 +52,6 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   const [place, setPlace] = useState("");
   const [preview, setPreview] = useState<Product | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [cartOpen, setCartOpen] = useState(false);
   // null until the saved cart has been read, so an empty cart never overwrites it.
   const [lines, setLines] = useState<CartLine[] | null>(null);
 
@@ -92,13 +90,12 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       setPreview,
       cart,
       cartCount: cart.reduce((total, line) => total + line.quantity, 0),
-      cartOpen,
-      setCartOpen,
-      addToCart: (slug, option) =>
+      cartReady: lines !== null,
+      addToCart: (slug, option, quantity = 1) =>
         change((current) => {
-          const added = { slug, option, quantity: 1 };
+          const added = { slug, option, quantity };
           return current.some((line) => sameLine(line, added))
-            ? current.map((line) => (sameLine(line, added) ? { ...line, quantity: line.quantity + 1 } : line))
+            ? current.map((line) => (sameLine(line, added) ? { ...line, quantity: line.quantity + quantity } : line))
             : [...current, added];
         }),
       setQuantity: (target, quantity) =>
@@ -108,7 +105,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
             : current.filter((line) => !sameLine(line, target)),
         ),
     };
-  }, [query, filter, place, menuOpen, preview, cartOpen, lines, change]);
+  }, [query, filter, place, menuOpen, preview, lines, change]);
 
   return <ShopContext value={value}>{children}</ShopContext>;
 }

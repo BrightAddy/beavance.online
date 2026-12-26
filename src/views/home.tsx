@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AdBanner } from "@/components/ad-banner";
 import { AreaSelect } from "@/components/area-select";
 import { CategoryLink } from "@/components/category-link";
+import { DealRow } from "@/components/deal-row";
 import { Icon, type IconName } from "@/components/icons";
 import { LiveCard } from "@/components/live-card";
 import { Photo } from "@/components/photo";
@@ -11,7 +12,7 @@ import { StoreCard } from "@/components/store-card";
 import { topAds, wideAd } from "@/lib/ads";
 import { formatCedi, mixedProducts, stores } from "@/lib/catalogue";
 import { lives } from "@/lib/lives";
-import { bargainPrice, bargains, topPicks } from "@/lib/picks";
+import { bargainPrice, bargains, topBargains, topPicks } from "@/lib/picks";
 
 const reasons: { icon: IconName; text: string }[] = [
   { icon: "live", text: "Watch sellers live" },
@@ -33,10 +34,10 @@ export function HomeView() {
   return (
     <main>
       <div className="shell pt-3">
-        <div className="flex items-center justify-between gap-4 rounded-full bg-mist py-1 pl-4 pr-1 lg:pl-6">
+        <div className="flex items-center justify-between gap-4 rounded-full bg-palm py-1 pl-4 pr-1 text-white lg:pl-6">
           <ul aria-label="Why shop on Beavance" className="flex min-w-0 flex-1 gap-x-8 text-sm font-medium lg:text-base">
             {reasons.map(({ icon, text }, index) => (
-              <li key={text} className={`items-center gap-2 text-palm ${index === 0 ? "flex min-w-0" : index === 3 ? "hidden xl:flex" : "hidden lg:flex"}`}>
+              <li key={text} className={`items-center gap-2 ${index === 0 ? "flex min-w-0" : index === 3 ? "hidden xl:flex" : "hidden lg:flex"}`}>
                 <Icon name={icon} className="size-5 shrink-0" />
                 <span className="truncate">{text}</span>
               </li>
@@ -48,14 +49,17 @@ export function HomeView() {
 
       <section aria-labelledby="picks-title" className="pt-3">
         <CategoryLink category="All" className="group block bg-live text-white [--focus:var(--color-ink)]">
-          <span className="shell flex min-h-14 items-center justify-center gap-2 py-2 lg:min-h-16">
-            <h1 id="picks-title" className="text-[clamp(1.500rem,6.600vw,2.500rem)] font-extrabold italic leading-none tracking-[-0.045em]">
+          <span className="shell flex min-h-13 items-center justify-center gap-2 py-2 lg:min-h-14">
+            <h1 id="picks-title" className="text-[clamp(1.500rem,6.600vw,2.125rem)] font-extrabold italic leading-none tracking-[-0.045em]">
               Seen it live? Buy it here.
             </h1>
             <Icon name="right" className="size-6 shrink-0 lg:size-8" />
           </span>
         </CategoryLink>
-        <ProductRow products={topPicks} priority />
+        <div className="shell mt-3 grid gap-5 lg:grid-cols-2 lg:gap-3">
+          <DealRow title="Top picks" icon="star" tone="text-palm" href="/shop" more="See all" products={topPicks} />
+          <DealRow title={`Under ${formatCedi(bargainPrice)}`} icon="tag" tone="text-alert" href="/#budget" more="See more" products={topBargains} />
+        </div>
       </section>
 
       <section aria-label="Ads" className="pt-6 lg:pt-8">
@@ -78,7 +82,7 @@ export function HomeView() {
       </section>
 
       <section aria-labelledby="products-title" className="shell pt-9 lg:pt-12">
-        <h2 id="products-title" className="heading mb-3 text-center lg:mb-5">
+        <h2 id="products-title" className="mb-3 text-center text-[1.625rem] font-extrabold uppercase leading-tight tracking-[-0.02em] lg:mb-4 lg:text-3xl">
           What are you looking for?
         </h2>
         <ProductFeed products={feed} />

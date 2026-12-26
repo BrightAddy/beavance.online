@@ -23,7 +23,7 @@ const moreLinks = [
 ];
 
 export function SiteHeader() {
-  const { cartCount, setCartOpen, menuOpen, setMenuOpen } = useShop();
+  const { cartCount, menuOpen, setMenuOpen } = useShop();
   const closeMenu = () => setMenuOpen(false);
 
   return (
@@ -49,16 +49,15 @@ export function SiteHeader() {
           <Link href="/#sell" className="ml-auto flex h-11 items-center px-3 font-medium underline-offset-4 hover:underline lg:ml-2">
             Sell
           </Link>
-          <button
-            type="button"
-            onClick={() => setCartOpen(true)}
-            aria-label={`Open cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}`}
-            className="relative -mr-2 flex h-11 cursor-pointer items-center gap-2 px-2 font-medium"
+          <Link
+            href="/cart"
+            aria-label={`Cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}`}
+            className="relative -mr-2 flex h-11 items-center gap-2 px-2 font-medium"
           >
             <Icon name="cart" className="size-7" />
             <span className="hidden lg:inline">Cart</span>
             {cartCount > 0 && <CartBadge count={cartCount} />}
-          </button>
+          </Link>
         </div>
       </header>
       <nav aria-label="Categories" className="bg-palm text-white [--focus:var(--color-white)] lg:hidden">

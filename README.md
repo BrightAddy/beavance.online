@@ -39,10 +39,10 @@ npm run test:db    # checks who can see and change what
 
 Then put `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321` and `NEXT_PUBLIC_SUPABASE_KEY=` with the publishable key it prints in `.env.local`, and run `npm run dev`. Sign in with 020 000 0001 and the code 123456. The other test numbers are in `supabase/config.jsonc`.
 
-To set up the live project:
+The live project is `beavance` in Supabase (`bseoxioawtnqxaprzmmd`, Ireland), and the migration is already applied there. To set up another one, or finish that one from step 2:
 
 1. Create a Supabase project, then run `npx supabase link` and `npx supabase db push`.
-2. Under Authentication, turn on phone sign-in, turn off email sign-in, and set the "Send SMS" hook to the Postgres function `private.send_sms`.
+2. Under Authentication, turn on phone sign-in with phone confirmations, turn off email sign-in, and set the "Send SMS" hook to the Postgres function `private.send_sms`.
 3. In the Vault, add `arkesel_api_key` and `arkesel_sender`. Until then, only test numbers listed under phone sign-in can get in.
 4. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_KEY` (the publishable key) in Netlify.
 5. Sign in once at `/admin`, then make yourself the admin in the SQL editor: `insert into private.admins select id from auth.users where phone = '233...';`

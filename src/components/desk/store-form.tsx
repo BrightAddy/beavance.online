@@ -197,7 +197,16 @@ export function StoreForm({ store, onSaved }: { store?: SellerStore; onSaved: ()
       <button type="submit" disabled={busy} className="button h-14 w-full text-lg disabled:opacity-60">
         {busy ? "Saving" : store ? "Save" : "Open my store"}
       </button>
-      {!store && <p className="text-center text-sm text-muted">Free to open. Beavance keeps {commissionPercent}% of each sale made on the site.</p>}
+      {!store && (
+        <p className="text-center text-sm text-muted">
+          Beavance keeps {commissionPercent}% of each sale. By opening a store you agree to the{" "}
+          {/* In a new tab, so what they have typed here is not lost. */}
+          <a href="/terms" target="_blank" className="font-medium text-ink underline underline-offset-4">
+            seller terms
+          </a>
+          .
+        </p>
+      )}
     </form>
   );
 }

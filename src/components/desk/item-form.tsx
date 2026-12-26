@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { categories, formatCedi, type Category } from "@/lib/catalogue";
-import { commissionPercent, sellerShare } from "@/lib/seller/commission";
+import { categories, type Category } from "@/lib/catalogue";
+import { commissionPercent } from "@/lib/seller/commission";
 import { ask, database, explain, Problem, removePhotos, type SellerItem } from "@/lib/seller/database";
 import { Choices, ErrorLine, Field, input } from "./fields";
 import { PhotoPicker } from "./photo-picker";
@@ -28,7 +28,6 @@ export function ItemForm({ item, back }: { item?: SellerItem; back: string }) {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
 
-  const amount = Number(price);
 
   async function run(work: () => Promise<void>) {
     setBusy(true);
@@ -53,7 +52,7 @@ export function ItemForm({ item, back }: { item?: SellerItem; back: string }) {
           target: item?.id ?? null,
           item_name: name,
           item_category: category,
-          item_price: amount,
+          item_price: Number(price),
           item_description: description,
           item_photos: photos,
           item_option_label: optionLabel,
@@ -95,11 +94,7 @@ export function ItemForm({ item, back }: { item?: SellerItem; back: string }) {
       </Field>
       <Field
         label="Price in cedi"
-        help={
-          amount >= 1
-            ? `You get ${formatCedi(sellerShare(amount))}. Beavance keeps ${commissionPercent}%.`
-            : `Beavance keeps ${commissionPercent}% when it sells.`
-        }
+        help={`Beavance keeps ${commissionPercent}% when it sells.`}
       >
         {(props) => (
           <span className="flex h-13 items-center rounded-md border border-line pl-4 hover:border-ink has-focus-visible:border-palm has-focus-visible:outline-3 has-focus-visible:outline-palm">

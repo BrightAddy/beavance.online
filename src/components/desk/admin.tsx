@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Photo } from "@/components/photo";
 import { formatCedi, storeAddress } from "@/lib/catalogue";
 import { ask, database, explain, readItems, type SellerItem, type SellerStore, type StoreStatus } from "@/lib/seller/database";
+import { pageName } from "@/lib/seller/page-link";
 import { readablePhone } from "@/lib/seller/phone";
 import { ErrorLine, input } from "./fields";
 import { SignIn } from "./sign-in";
@@ -179,7 +180,7 @@ function StoreRow({ store, seller, onChanged, open: startOpen = false }: Listing
             <dt className="text-muted">Goes live at</dt>
             <dd className="min-w-0">
               <a href={store.live_url} target="_blank" rel="noopener noreferrer" className="block truncate font-medium underline underline-offset-4">
-                {store.live_url.replace("https://", "")}
+                {pageName(store.platform, store.live_url).replace("https://", "")} on {store.platform}
               </a>
             </dd>
             <dt className="text-muted">Store link</dt>

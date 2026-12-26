@@ -4,6 +4,7 @@ import { useState } from "react";
 import { categories, type Category, type Platform } from "@/lib/catalogue";
 import { commissionPercent } from "@/lib/seller/commission";
 import { ask, database, explain, Problem, type SellerStore } from "@/lib/seller/database";
+import { pageLink, pageName } from "@/lib/seller/page-link";
 import { Choices, ErrorLine, Field, input } from "./fields";
 
 const platforms: Platform[] = ["TikTok", "Instagram", "Facebook"];
@@ -43,12 +44,14 @@ export function StoreForm({ store, onSaved }: { store?: SellerStore; onSaved: ()
   const [area, setArea] = useState(store?.area ?? "");
   const [city, setCity] = useState(store?.city ?? "");
   const [platform, setPlatform] = useState<Platform | "">(store?.platform ?? "");
-  const [liveUrl, setLiveUrl] = useState(store?.live_url ?? "");
+  const [page, setPage] = useState(store ? pageName(store.platform, store.live_url) : "");
   const [about, setAbout] = useState(store?.about ?? "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   const link = (ownLink ?? toLink(name)).replace(/-$/, ownLink === null ? "" : "-");
+
+  const liveUrl = platform && pageLink(platform, page);
 
   async function save() {
     setBusy(true);
@@ -59,10 +62,11 @@ export function StoreForm({ store, onSaved }: { store?: SellerStore; onSaved: ()
       shop_area: area,
       shop_city: city,
       shop_platform: platform,
-      shop_live_url: liveUrl.trim(),
+      shop_live_url: liveUrl,
       shop_about: about,
     };
     try {
+      if (!liveUrl) throw new Problem(`Check your ${platform} name. ${platform === "Facebook" ? "Type it" : "It has no spaces. Type it"} just as it shows on ${platform}.`);
       if (store) {
         await ask(database.rpc("update_shop", details));
       } else {
@@ -167,20 +171,38 @@ export function StoreForm({ store, onSaved }: { store?: SellerStore; onSaved: ()
         </Field>
       </div>
       <Choices label="Where do you go live?" values={platforms} value={platform} onChange={setPlatform} />
-      <Field label="Link to your page there" help="We look at it to check your store is really yours.">
-        {(props) => (
-          <input
-            {...props}
-            type="url"
-            required
-            maxLength={300}
-            placeholder="https://www.tiktok.com/@yourname"
-            value={liveUrl}
-            onChange={(event) => setLiveUrl(event.target.value)}
-            className={input}
-          />
-        )}
-      </Field>
+      {platform && (
+        <Field
+          label={`Your ${platform} name`}
+          help={
+            liveUrl ? (
+              <>
+                We will look at this page to check your store is yours.{" "}
+                <a href={liveUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-ink underline underline-offset-4">
+                  See if it opens your page
+                </a>
+              </>
+            ) : (
+              "Just the name. We make the link for you."
+            )
+          }
+        >
+          {(props) => (
+            <input
+              {...props}
+              required
+              maxLength={300}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              placeholder={platform === "Facebook" ? "Ama's Closet" : "@amascloset"}
+              value={page}
+              onChange={(event) => setPage(event.target.value)}
+              className={input}
+            />
+          )}
+        </Field>
+      )}
       <Field label="One line about your store (optional)" help={`${160 - about.length} letters left`}>
         {(props) => (
           <textarea

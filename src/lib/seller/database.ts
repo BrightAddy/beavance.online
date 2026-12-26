@@ -47,7 +47,7 @@ export class Problem extends Error {}
 
 const messages: [RegExp, string][] = [
   [/link_taken|shops_slug/, "That store link is taken. Try another one."],
-  [/live_url/, "Paste the full link to your TikTok, Instagram or Facebook page, starting with https://"],
+  [/live_url/, "Check the name of your TikTok, Instagram or Facebook page."],
   [/shops_slug_check/, "Use small letters, numbers and dashes in your store link."],
   [/none_left/, "There are none left to mark as sold."],
   [/too_many_items/, "Your store is full at 200 items. Delete some you no longer sell."],

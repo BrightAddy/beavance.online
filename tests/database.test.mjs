@@ -21,13 +21,30 @@ async function signIn(phone) {
 }
 
 const shop = {
-  seller_name: "Ama Mensah", shop_name: "Test Closet", shop_slug: "test-closet", shop_category: "Fashion", shop_area: "Osu",
-  shop_city: "Accra", shop_platform: "TikTok", shop_live_url: "https://www.tiktok.com/@testcloset", shop_about: "",
+  seller_name: "Ama Mensah",
+  shop_name: "Test Closet",
+  shop_slug: "test-closet",
+  shop_category: "Fashion",
+  shop_area: "Osu",
+  shop_city: "Accra",
+  shop_platform: "TikTok",
+  shop_live_url: "https://www.tiktok.com/@testcloset",
+  shop_about: "",
 };
 
 const item = (id, over = {}) => ({
-  target: null, item_name: "Red dress", item_category: "Fashion", item_price: 380, item_description: "", item_photos: [`${id}/one`],
-  item_option_label: "Size", stock: [{ option: "12", quantity: 1 }, { option: "14", quantity: 3 }], ...over,
+  target: null,
+  item_name: "Red dress",
+  item_category: "Fashion",
+  item_price: 380,
+  item_description: "",
+  item_photos: [`${id}/one`],
+  item_option_label: "Size",
+  stock: [
+    { option: "12", quantity: 1 },
+    { option: "14", quantity: 3 },
+  ],
+  ...over,
 });
 
 const visitor = connect();
@@ -105,9 +122,7 @@ test("sellers cannot touch each other's items or photos", async () => {
 });
 
 test("twenty taps at once sell the last one only once", async () => {
-  const taps = await Promise.all(
-    Array.from({ length: 20 }, () => ama.client.rpc("change_stock", { target: dress, choice: "12", change: -1 })),
-  );
+  const taps = await Promise.all(Array.from({ length: 20 }, () => ama.client.rpc("change_stock", { target: dress, choice: "12", change: -1 })));
   assert.equal(taps.filter(({ error }) => !error).length, 1);
   assert.deepEqual(await stockOf(visitor, dress), { 12: 0, 14: 3 });
 });
@@ -115,10 +130,19 @@ test("twenty taps at once sell the last one only once", async () => {
 test("saving a form that was open during a sale keeps the sale", async () => {
   // The form opened with 3 in size 14. One sold, then the seller saved with a new price and one more in stock.
   await must(ama.client.rpc("change_stock", { target: dress, choice: "14", change: -1 }));
-  await must(ama.client.rpc("save_item", item(ama.id, {
-    target: dress, item_price: 350,
-    stock: [{ option: "14", quantity: 4, was: 3 }, { option: "16", quantity: 2 }],
-  })));
+  await must(
+    ama.client.rpc(
+      "save_item",
+      item(ama.id, {
+        target: dress,
+        item_price: 350,
+        stock: [
+          { option: "14", quantity: 4, was: 3 },
+          { option: "16", quantity: 2 },
+        ],
+      }),
+    ),
+  );
   assert.deepEqual(await stockOf(visitor, dress), { 14: 3, 16: 2 });
 });
 

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { cartItems, cartTotal, lineKey } from "@/lib/cart";
+import { cartItems, cartTotal, lineKey, lineStock } from "@/lib/cart";
+import { useCatalogue } from "./catalogue-context";
 import { Icon } from "./icons";
 import { Photo } from "./photo";
 import { Price } from "./price";
@@ -13,7 +14,7 @@ import { useShop } from "./shop-context";
 export function CartRail() {
   const { cart, cartCount, setQuantity } = useShop();
   const pathname = usePathname();
-  const items = cartItems(cart);
+  const items = cartItems(cart, useCatalogue());
   if (items.length === 0 || pathname === "/cart") return null;
 
   return (
@@ -24,40 +25,53 @@ export function CartRail() {
           Subtotal
         </p>
         <p className="py-3.5" aria-live="polite">
-          <Price amount={cartTotal(items)} className="text-2xl" />
+          <Price amount={cartTotal(items.filter((item) => lineStock(item) > 0))} className="text-2xl" />
         </p>
         <Link href="/cart" className="button w-full px-4">
           Go to cart ({cartCount})
         </Link>
       </div>
       <ul className="flex-1 overflow-y-auto overscroll-contain px-4 pb-6">
-        {items.map(({ line, product }) => (
-          <li key={lineKey(line)} className="border-b border-line py-4 text-center last:border-0">
-            <Link href={`/product/${product.slug}`} className="block">
-              <span className="mx-auto block size-32 overflow-hidden rounded-md bg-mist">
-                <Photo name={`${product.slug}-1`} alt="" sizes="128px" />
-              </span>
-              <span className="mt-2 block truncate text-sm">{product.name}</span>
-              {line.option && (
-                <span className="block text-sm text-muted">
-                  {product.options?.label} {line.option}
+        {items.map(({ line, product }) => {
+          const left = lineStock({ line, product });
+          return (
+            <li key={lineKey(line)} className="border-b border-line py-4 text-center last:border-0">
+              <Link href={`/product/${product.slug}`} className="block">
+                <span className="mx-auto block size-32 overflow-hidden rounded-md bg-mist">
+                  <Photo name={product.photos[0]} alt="" sizes="128px" />
                 </span>
-              )}
-            </Link>
-            <Price amount={product.price} className="my-2 inline-block text-lg" />
-            <div className="flex justify-center gap-1">
-              <QuantitySelect value={line.quantity} onChange={(quantity) => setQuantity(line, quantity)} label={`How many ${product.name}`} className="w-20" />
-              <button
-                type="button"
-                onClick={() => setQuantity(line, 0)}
-                aria-label={`Remove ${product.name}`}
-                className="grid size-11 cursor-pointer place-items-center rounded-md text-muted hover:bg-mist hover:text-ink"
-              >
-                <Icon name="trash" className="size-5" />
-              </button>
-            </div>
-          </li>
-        ))}
+                <span className="mt-2 block truncate text-sm">{product.name}</span>
+                {line.option && (
+                  <span className="block text-sm text-muted">
+                    {product.options?.label} {line.option}
+                  </span>
+                )}
+              </Link>
+              <Price amount={product.price} className="my-2 inline-block text-lg" />
+              <div className="flex justify-center gap-1">
+                {left > 0 ? (
+                  <QuantitySelect
+                    value={line.quantity}
+                    limit={left}
+                    onChange={(quantity) => setQuantity(line, quantity)}
+                    label={`How many ${product.name}`}
+                    className="w-20"
+                  />
+                ) : (
+                  <span className="self-center text-sm font-semibold">Sold out</span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setQuantity(line, 0)}
+                  aria-label={`Remove ${product.name}`}
+                  className="grid size-11 cursor-pointer place-items-center rounded-md text-muted hover:bg-mist hover:text-ink"
+                >
+                  <Icon name="trash" className="size-5" />
+                </button>
+              </div>
+            </li>
+          );
+        })}
       </ul>
     </aside>
   );

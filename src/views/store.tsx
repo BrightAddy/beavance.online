@@ -1,9 +1,16 @@
+"use client";
+
+import { useCatalogue } from "@/components/catalogue-context";
+import { GonePage } from "@/components/gone-page";
 import { Photo } from "@/components/photo";
 import { ProductGrid } from "@/components/product-grid";
 import { ShareButton } from "@/components/share-button";
-import { getStoreProducts, storeAddress, type Store } from "@/lib/catalogue";
+import { storeAddress } from "@/lib/catalogue";
 
-export function StoreView({ store }: { store: Store }) {
+export function StoreView({ slug }: { slug: string }) {
+  const { getStore, getStoreProducts } = useCatalogue();
+  const store = getStore(slug);
+  if (!store) return <GonePage />;
   const items = getStoreProducts(store.slug);
 
   return (
@@ -11,7 +18,7 @@ export function StoreView({ store }: { store: Store }) {
       <div className="grid grid-cols-3 gap-0.5 bg-white" aria-hidden="true">
         {items.slice(0, 3).map((product) => (
           <div key={product.slug} className="aspect-[4/5] bg-mist md:aspect-[2/1]">
-            <Photo name={`${product.slug}-1`} alt="" sizes="34vw" priority className="md:object-[50%_30%]" />
+            <Photo name={product.photos[0]} alt="" sizes="34vw" priority className="md:object-[50%_30%]" />
           </div>
         ))}
       </div>

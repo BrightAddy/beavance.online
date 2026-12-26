@@ -1,15 +1,23 @@
+"use client";
+
 import Link from "next/link";
 import { BuyBox } from "@/components/buy-box";
+import { useCatalogue } from "@/components/catalogue-context";
 import { CategoryLink } from "@/components/category-link";
 import { CloseItem } from "@/components/close-item";
 import { Gallery } from "@/components/gallery";
+import { GonePage } from "@/components/gone-page";
 import { ProductGrid } from "@/components/product-grid";
 import { Icon } from "@/components/icons";
 import { Price } from "@/components/price";
 import { ShareButton } from "@/components/share-button";
-import { getStore, getStoreProducts, mixedProducts, storeAddress, type Product } from "@/lib/catalogue";
+import { storeAddress } from "@/lib/catalogue";
 
-export function ProductView({ product }: { product: Product }) {
+export function ProductView({ slug }: { slug: string }) {
+  const { getProduct, getStore, getStoreProducts, mixedProducts } = useCatalogue();
+  const product = getProduct(slug);
+  // It sold or was taken down while the shopper had the page open.
+  if (!product) return <GonePage />;
   const store = getStore(product.storeSlug)!;
   const others = getStoreProducts(store.slug).filter((other) => other !== product);
   const elsewhere = mixedProducts.filter((other) => other.storeSlug !== store.slug);
@@ -51,29 +59,33 @@ export function ProductView({ product }: { product: Product }) {
             <Price amount={product.price} className="text-4xl" />
           </p>
           <BuyBox product={product} place="page" />
-          <p className="mt-5 max-w-prose text-lg leading-relaxed">{product.description}</p>
-          <ul className="mt-4 divide-y divide-line border-y border-line">
-            {product.details.map((detail) => (
-              <li key={detail} className="py-2.5">
-                {detail}
-              </li>
-            ))}
-          </ul>
+          <p className="mt-5 max-w-prose whitespace-pre-line text-lg leading-relaxed">{product.description}</p>
+          {product.details.length > 0 && (
+            <ul className="mt-4 divide-y divide-line border-y border-line">
+              {product.details.map((detail) => (
+                <li key={detail} className="py-2.5">
+                  {detail}
+                </li>
+              ))}
+            </ul>
+          )}
           <ShareButton
             title={product.name}
             className="mt-5 h-12 cursor-pointer rounded-full border border-ink px-7 font-semibold hover:bg-ink hover:text-white"
           />
         </div>
       </div>
-      <section className="shell pt-10 lg:pt-14">
-        <div className="mb-4 flex items-center justify-between gap-4">
-          <h2 className="heading">More from {store.name}</h2>
-          <Link href={`/${store.slug}`} className="shrink-0 py-2 font-medium underline underline-offset-4">
-            Visit store
-          </Link>
-        </div>
-        <ProductGrid products={others} />
-      </section>
+      {others.length > 0 && (
+        <section className="shell pt-10 lg:pt-14">
+          <div className="mb-4 flex items-center justify-between gap-4">
+            <h2 className="heading">More from {store.name}</h2>
+            <Link href={`/${store.slug}`} className="shrink-0 py-2 font-medium underline underline-offset-4">
+              Visit store
+            </Link>
+          </div>
+          <ProductGrid products={others} />
+        </section>
+      )}
       <section className="shell py-10 lg:py-14">
         <h2 className="heading mb-4">You may also like</h2>
         <ProductGrid products={similar} showStore />

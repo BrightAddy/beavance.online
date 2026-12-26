@@ -1,12 +1,13 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { places } from "@/lib/catalogue";
+import { useCatalogue } from "./catalogue-context";
 import { PillSelect } from "./pill-select";
 import { useShop } from "./shop-context";
 
 /** Narrows the shop to one area. */
 export function AreaSelect() {
+  const { places } = useCatalogue();
   const { place, setPlace, setFilter, setQuery } = useShop();
   const router = useRouter();
   const pathname = usePathname();

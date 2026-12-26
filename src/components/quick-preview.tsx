@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { getStore, storeAddress } from "@/lib/catalogue";
+import { storeAddress } from "@/lib/catalogue";
 import { BuyBox } from "./buy-box";
+import { useCatalogue } from "./catalogue-context";
 import { Gallery } from "./gallery";
 import { Price } from "./price";
 import { Sheet } from "./sheet";
@@ -10,6 +11,7 @@ import { useShop } from "./shop-context";
 
 export function QuickPreview() {
   const { preview: product, setPreview } = useShop();
+  const { getStore } = useCatalogue();
   const close = () => setPreview(null);
   const store = product && getStore(product.storeSlug);
 

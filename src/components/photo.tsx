@@ -1,4 +1,4 @@
-import { photoUrl, photoWidths } from "@/lib/photos";
+import { photoSources } from "@/lib/photos";
 
 type Props = {
   name: string;
@@ -12,8 +12,7 @@ type Props = {
 export function Photo({ name, alt, sizes, priority = false, className = "" }: Props) {
   return (
     <img
-      src={photoUrl(name, 960)}
-      srcSet={photoWidths.map((width) => `${photoUrl(name, width)} ${width}w`).join(", ")}
+      {...photoSources(name)}
       sizes={sizes}
       alt={alt}
       loading={priority ? "eager" : "lazy"}

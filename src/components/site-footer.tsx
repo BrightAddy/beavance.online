@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { categories } from "@/lib/catalogue";
+import { sellHref, sellingOpen } from "@/lib/database";
 import { CategoryLink } from "./category-link";
 import { LogoMark } from "./logo";
 
@@ -22,10 +23,12 @@ export function SiteFooter() {
           <Link href="/stores" className="block py-1.5 text-white/75 hover:text-white">
             All stores
           </Link>
-          <Link href="/#lives" className="block py-1.5 text-white/75 hover:text-white">
-            Shop the lives
-          </Link>
-          <Link href="/#sell" className="block py-1.5 text-white/75 hover:text-white">
+          {!sellingOpen && (
+            <Link href="/#lives" className="block py-1.5 text-white/75 hover:text-white">
+              Shop the lives
+            </Link>
+          )}
+          <Link href={sellHref} className="block py-1.5 text-white/75 hover:text-white">
             Sell on Beavance
           </Link>
         </nav>

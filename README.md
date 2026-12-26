@@ -2,16 +2,18 @@
 
 The shop at [beavance.online](https://beavance.online), a marketplace for vendors in Ghana who sell live on Facebook, Instagram and TikTok.
 
-Built with Next.js, TypeScript and Tailwind CSS, and exported as static files.
+Built with Next.js, TypeScript and Tailwind CSS. Sellers, items and stock are kept in Supabase.
 
 ```bash
 npm install
 npm run dev        # http://localhost:3000
 npm run typecheck
-npm run build      # writes the finished site to out/
+npm run build
 ```
 
-- `src/lib/catalogue.ts` holds the sample stores, their items and prices, in Ghana cedi.
+- `src/lib/samples.ts` holds the sample stores, their items and prices, in Ghana cedi.
+- `src/lib/load-catalogue.ts` picks between real stores and the samples, and `src/lib/catalogue.ts` holds what they share.
+- `src/app/(shop)/` holds the shopping pages. `src/app/(desk)/` and `src/components/desk/` hold the seller pages at `/sell` and the control page at `/admin`.
 - `src/views/` holds the pages: home, shop (search and filters), stores, a store and an item. Each store lives at `/<store-name>`.
 - `src/components/shop-context.tsx` holds the cart, which is kept in the shopper's browser.
 - `src/lib/lives.ts` holds the sample lives.
@@ -21,4 +23,30 @@ npm run build      # writes the finished site to out/
 - `src/app/globals.css` holds the brand colours.
 - `netlify.toml` holds the hosting settings. Netlify reads it automatically.
 
-The stores and products are samples. Vendor sign-up and checkout are not built yet.
+## The database
+
+Without a database the site shows sample stores, and `/sell` and `/admin` do not exist. With one, only real, approved stores show, and pages pick up changes about every 30 seconds. An open item checks its stock every 10 seconds.
+
+The rules are in `supabase/migrations/`. Nobody can write to a table directly: every change goes through a function that checks who is asking.
+
+To run it on your own computer, with Docker running:
+
+```bash
+npm run db:start
+npm run db:reset   # empties it and sets it up again
+npm run test:db    # checks who can see and change what
+```
+
+Then put `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321` and `NEXT_PUBLIC_SUPABASE_KEY=` with the publishable key it prints in `.env.local`, and run `npm run dev`. Sign in with 020 000 0001 and the code 123456. The other test numbers are in `supabase/config.jsonc`.
+
+To set up the live project:
+
+1. Create a Supabase project, then run `npx supabase link` and `npx supabase db push`.
+2. Under Authentication, turn on phone sign-in, turn off email sign-in, and set the "Send SMS" hook to the Postgres function `private.send_sms`.
+3. In the Vault, add `arkesel_api_key` and `arkesel_sender`. Until then, only test numbers listed under phone sign-in can get in.
+4. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_KEY` (the publishable key) in Netlify.
+5. Sign in once at `/admin`, then make yourself the admin in the SQL editor: `insert into private.admins select id from auth.users where phone = '233...';`
+
+## Not built yet
+
+Payment, orders, and holding an item for 10 minutes at checkout. The cart's checkout button is off until then. Beavance keeps 8% of each sale (`src/lib/seller/commission.ts`).

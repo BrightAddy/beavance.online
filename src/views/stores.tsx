@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { useCatalogue } from "@/components/catalogue-context";
 import { Icon } from "@/components/icons";
 import { StoreCard } from "@/components/store-card";
-import { matchesQuery, storeAddress, stores } from "@/lib/catalogue";
+import { matchesQuery, storeAddress } from "@/lib/catalogue";
 
 export function StoresView() {
+  const { stores } = useCatalogue();
   const [query, setQuery] = useState("");
   const visible = stores.filter((store) => matchesQuery(query.trim(), store.name, store.category, storeAddress(store)));
 

@@ -1,10 +1,10 @@
 import { cache } from "react";
-import { buildCatalogue, type Category, type Product, type Stock, type Store } from "./catalogue";
+import { buildCatalogue, type Category, type DeliveryArea, type Product, type Stock, type Store } from "./catalogue";
 import { readRows, sellingOpen } from "./database";
 import { storePages, type PageColumns } from "./pages";
 import { sampleProducts, sampleStores } from "./samples";
 
-type ShopRow = { id: string; slug: string; name: string; category: Category; area: string | null; city: string; about: string } & PageColumns;
+type ShopRow = { id: string; slug: string; name: string; category: Category; area: string | null; city: string; about: string; shop_delivery: DeliveryArea[] } & PageColumns;
 
 export type StockRow = { option: string; position: number; quantity: number };
 
@@ -41,7 +41,7 @@ export const loadListings = cache(async (): Promise<{ stores: Store[]; products:
   if (!sellingOpen) return { stores: sampleStores, products: sampleProducts };
 
   const [shops, items] = await Promise.all([
-    readAll<ShopRow>("shops?select=id,slug,name,category,area,city,about,tiktok_url,instagram_url,facebook_url&order=created_at,id"),
+    readAll<ShopRow>("shops?select=id,slug,name,category,area,city,about,tiktok_url,instagram_url,facebook_url,shop_delivery(area,fee)&shop_delivery.order=position&order=created_at,id"),
     readAll<ItemRow>(
       "items?select=id,shop_id,slug,name,category,price,description,photos,option_label,item_stock(option,position,quantity)&order=created_at.desc,id",
     ),
@@ -73,7 +73,7 @@ export const loadListings = cache(async (): Promise<{ stores: Store[]; products:
     // A store with nothing in it yet would only be an empty page to visit.
     stores: shops
       .filter((shop) => stocked.has(shop.slug))
-      .map(({ slug, name, category, area, city, about, ...pages }) => ({
+      .map(({ slug, name, category, area, city, about, shop_delivery, ...pages }) => ({
         slug,
         name,
         category,
@@ -81,6 +81,7 @@ export const loadListings = cache(async (): Promise<{ stores: Store[]; products:
         city,
         platforms: storePages(pages).map(({ platform }) => platform),
         about,
+        delivery: shop_delivery,
       })),
     products,
   };

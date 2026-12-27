@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { useCatalogue } from "@/components/catalogue-context";
 import { Icon } from "@/components/icons";
 import { Photo } from "@/components/photo";
@@ -9,33 +8,30 @@ import { Price } from "@/components/price";
 import { ProductGrid } from "@/components/product-grid";
 import { QuantitySelect } from "@/components/quantity-select";
 import { useShop } from "@/components/shop-context";
-import { cartItems, cartTotal, lineKey, lineStock, type CartItem } from "@/lib/cart";
+import { UnpaidOrder } from "@/components/unpaid-order";
+import { cartItems, cartTotal, chosenItems, lineKey, lineStock, type CartItem } from "@/lib/cart";
 import { formatCedi, storeAddress } from "@/lib/catalogue";
 
 const tick = "size-5.5 shrink-0 cursor-pointer accent-palm";
 
-export function CartView() {
+export function CartView({ checkoutOpen }: { checkoutOpen: boolean }) {
   const catalogue = useCatalogue();
   const { mixedProducts, stores } = catalogue;
-  const { cart, cartReady, setQuantity } = useShop();
-  /** Items the shopper is leaving for later. Everything else is being bought. */
-  const [skipped, setSkipped] = useState<string[]>([]);
+  const { cart, cartReady, setQuantity, setLater } = useShop();
 
   const items = cartItems(cart, catalogue);
   const buyable = items.filter((item) => lineStock(item) > 0);
-  const chosen = buyable.filter(({ line }) => !skipped.includes(lineKey(line)));
+  const chosen = chosenItems(items);
   const chosenCount = chosen.reduce((sum, { line }) => sum + line.quantity, 0);
   const storeCount = new Set(chosen.map(({ product }) => product.storeSlug)).size;
   const more = mixedProducts.filter((product) => !items.some((item) => item.product === product)).slice(0, 10);
 
-  function choose(some: CartItem[], on: boolean) {
-    const keys = some.map(({ line }) => lineKey(line));
-    setSkipped((current) => [...current.filter((key) => !keys.includes(key)), ...(on ? [] : keys)]);
-  }
+  const choose = (some: CartItem[], on: boolean) => setLater(some.map(({ line }) => line), !on);
 
   return (
     <main className="shell min-h-[70svh] pb-14 pt-4 lg:pb-20 lg:pt-6">
       <h1 className="heading">Cart</h1>
+      {checkoutOpen && <UnpaidOrder />}
       {!cartReady ? null : items.length === 0 ? (
         <div className="mt-4 rounded-lg bg-mist px-6 py-16 text-center">
           <p className="font-display text-2xl font-semibold">Your cart is empty</p>
@@ -149,9 +145,18 @@ export function CartView() {
               <Price amount={cartTotal(chosen)} className="text-2xl" />
             </p>
             {storeCount > 1 && <p className="text-sm text-muted">One payment covers all {storeCount} stores.</p>}
-            <button type="button" disabled className="mt-3 h-12 w-full rounded-full bg-mist font-semibold text-muted lg:h-14 lg:text-lg">
-              Checkout opens soon
-            </button>
+            {checkoutOpen && chosen.length > 0 ? (
+              <>
+                <p className="text-sm text-muted">Delivery is added at checkout.</p>
+                <Link href="/checkout" className="button mt-3 h-12 w-full lg:h-14 lg:text-lg">
+                  Checkout ({chosenCount})
+                </Link>
+              </>
+            ) : (
+              <button type="button" disabled className="mt-3 h-12 w-full rounded-full bg-mist font-semibold text-muted lg:h-14 lg:text-lg">
+                {checkoutOpen ? "Choose what to buy" : "Checkout opens soon"}
+              </button>
+            )}
           </section>
         </div>
       )}

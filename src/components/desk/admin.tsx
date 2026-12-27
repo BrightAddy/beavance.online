@@ -6,7 +6,7 @@ import { formatCedi, storeAddress } from "@/lib/catalogue";
 import { ask, database, explain, readItems, type SellerItem, type SellerStore, type StoreStatus } from "@/lib/seller/database";
 import { storePages } from "@/lib/pages";
 import { pageName } from "@/lib/seller/page-link";
-import { readablePhone } from "@/lib/seller/phone";
+import { readablePhone } from "@/lib/phone";
 import { ErrorLine, input } from "./fields";
 import { SignIn } from "./sign-in";
 import { Loading, LoadFailed } from "./states";

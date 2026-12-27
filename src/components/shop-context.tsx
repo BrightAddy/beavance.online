@@ -38,6 +38,10 @@ type Shop = {
   addToCart: (slug: string, option: string | null, quantity?: number) => void;
   /** A quantity of 0 removes the line. */
   setQuantity: (line: CartLine, quantity: number) => void;
+  /** Chooses lines to buy now, or leaves them for later. */
+  setLater: (lines: CartLine[], later: boolean) => void;
+  /** Takes out what was just bought. */
+  removeLines: (bought: Pick<CartLine, "slug" | "option">[]) => void;
 };
 
 /** Divides evenly into rows of two, four and five. */
@@ -59,7 +63,7 @@ function readCart(getProduct: (slug: string) => Product | undefined): CartLine[]
   }
 }
 
-const sameLine = (a: CartLine, b: CartLine) => a.slug === b.slug && a.option === b.option;
+const sameLine = (a: Pick<CartLine, "slug" | "option">, b: Pick<CartLine, "slug" | "option">) => a.slug === b.slug && a.option === b.option;
 
 export function ShopProvider({ children }: { children: React.ReactNode }) {
   const { getProduct } = useCatalogue();
@@ -155,7 +159,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
         change((current) => {
           const added = { slug, option, quantity };
           return current.some((line) => sameLine(line, added))
-            ? current.map((line) => (sameLine(line, added) ? { ...line, quantity: line.quantity + quantity } : line))
+            ? current.map((line) => (sameLine(line, added) ? { ...line, quantity: line.quantity + quantity, later: false } : line))
             : [...current, added];
         }),
       setQuantity: (target, quantity) =>
@@ -164,6 +168,9 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
             ? current.map((line) => (sameLine(line, target) ? { ...line, quantity } : line))
             : current.filter((line) => !sameLine(line, target)),
         ),
+      setLater: (targets, later) =>
+        change((current) => current.map((line) => (targets.some((target) => sameLine(line, target)) ? { ...line, later } : line))),
+      removeLines: (bought) => change((current) => current.filter((line) => !bought.some((target) => sameLine(line, target)))),
     };
   }, [query, filter, sort, feed, leaveItem, place, menuOpen, preview, lines, change]);
 

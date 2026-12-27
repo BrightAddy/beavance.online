@@ -15,7 +15,7 @@ export function CartRail() {
   const { cart, cartCount, setQuantity } = useShop();
   const pathname = usePathname();
   const items = cartItems(cart, useCatalogue());
-  if (items.length === 0 || pathname === "/cart") return null;
+  if (items.length === 0 || ["/cart", "/checkout"].includes(pathname) || pathname.startsWith("/order/")) return null;
 
   return (
     <aside aria-label="Your cart" className="cart-rail fixed inset-y-0 right-0 z-30 hidden w-52 flex-col border-l border-line bg-white">

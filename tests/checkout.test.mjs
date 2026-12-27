@@ -1,0 +1,192 @@
+// Checks holding, paying and cancelling against a database running on this computer.
+// Run with: npm run db:start && npm run db:reset && npm run test:db
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { before, test } from "node:test";
+import { createClient } from "@supabase/supabase-js";
+
+const url = process.env.SUPABASE_URL ?? "http://127.0.0.1:54321";
+const key = process.env.SUPABASE_KEY ?? "sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH";
+const database = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
+const serverKey = "test-checkout-key";
+
+const connect = () => createClient(url, key, { auth: { persistSession: false } });
+const sql = (text) => execFileSync("psql", [database, "-Atqc", text], { encoding: "utf8" }).trim();
+const visitor = connect();
+let seller, dress, scarf;
+
+async function must(call) {
+  const { data, error } = await call;
+  assert.ifError(error);
+  return data;
+}
+
+async function refused(call, pattern) {
+  const { error } = await call;
+  assert.ok(error, "should have been refused");
+  assert.match(error.message, pattern);
+}
+
+let buyers = 0;
+/** Starts an order as the site's server does. Each is a new shopper unless told otherwise. */
+const start = (lines, over = {}) =>
+  visitor.rpc("start_order", {
+    server_key: serverKey,
+    buyer: { name: "Esi Owusu", phone: `23324${String(++buyers).padStart(7, "0")}`, email: "", address: "Near the Osu post office" },
+    lines,
+    areas: { "checkout-shop": "Osu" },
+    expected: 120,
+    replaces: null,
+    visitor_id: `visitor-${buyers}`,
+    is_test: true,
+    ...over,
+  });
+const settle = (reference, amount = 120, over = {}) =>
+  visitor.rpc("settle_order", { server_key: serverKey, order_reference: reference, amount, is_test: true, ...over });
+const left = (item, option = "") => Number(sql(`select quantity from public.item_stock where item_id = '${item}' and option = '${option}'`));
+const setLeft = (item, quantity) => sql(`update public.item_stock set quantity = ${quantity} where item_id = '${item}'`);
+const read = (token) => must(visitor.rpc("read_order", { order_token: token }));
+const expire = (token) => sql(`update public.orders set held_until = now() - interval '1 second' where token = '${token}'; select private.release_expired()`);
+const one = () => [{ item: dress, option: "", quantity: 1 }];
+
+before(async () => {
+  sql(`delete from auth.users where phone = '233200000003'; delete from public.orders;
+    insert into private.checkout_key values (encode(sha256('${serverKey}'), 'hex')) on conflict do nothing`);
+  seller = connect();
+  await must(seller.auth.signInWithOtp({ phone: "233200000003" }));
+  const { user } = await must(seller.auth.verifyOtp({ phone: "233200000003", token: "123456", type: "sms" }));
+  await must(
+    seller.rpc("open_shop", {
+      seller_name: "Yaw Boateng", shop_name: "Checkout Shop", shop_slug: "checkout-shop", shop_category: "Fashion", shop_area: "Osu",
+      shop_city: "Accra", shop_tiktok: null, shop_instagram: null, shop_facebook: null, shop_about: "",
+    }),
+  );
+  const item = (name, price) =>
+    must(
+      seller.rpc("save_item", {
+        target: null, item_name: name, item_category: "Fashion", item_price: price, item_description: "",
+        item_photos: [`${user.id}/one`], item_option_label: null, stock: [{ option: "", quantity: 1 }],
+      }),
+    );
+  [dress, scarf] = [await item("Dress", 100), await item("Scarf", 30.5)];
+  sql("update public.shops set status = 'approved' where slug = 'checkout-shop'");
+});
+
+test("only the seller sets their delivery fees", async () => {
+  await refused(visitor.rpc("save_delivery", { areas: [] }), /permission denied/);
+  await refused(seller.rpc("save_delivery", { areas: [{ area: "Osu", fee: -1 }] }), /check constraint/);
+  await refused(seller.rpc("save_delivery", { areas: [{ area: "Osu", fee: 1 }, { area: "osu ", fee: 2 }] }), /same_area/);
+  await refused(start(one()), /no_area: Checkout Shop/);
+  await must(seller.rpc("save_delivery", { areas: [{ area: "Osu", fee: 20 }, { area: "Tema", fee: 45.5 }] }));
+  assert.equal((await must(visitor.from("shop_delivery").select())).filter(({ area }) => area === "Tema")[0].fee, 45.5);
+});
+
+test("nobody but the server can make or settle orders, or read the tables", async () => {
+  await refused(start(one(), { server_key: "guess" }), /not_server/);
+  await refused(start(one(), { server_key: null }), /not_server/);
+  await refused(settle("BV-1", 120, { server_key: "guess" }), /not_server/);
+  for (const table of ["orders", "order_shops", "order_items"]) {
+    await refused(visitor.from(table).select(), /permission denied/);
+    await refused(seller.from(table).select(), /permission denied/);
+  }
+  assert.equal(await read(crypto.randomUUID()), null);
+});
+
+test("an order holds its items, and paying keeps them", async () => {
+  const order = await must(start(one()));
+  assert.equal(order.total, 120);
+  assert.equal(left(dress), 0);
+  await refused(start(one()), /sold_out: Dress/);
+  assert.equal(await must(settle(order.reference)), "paid");
+  assert.equal(await must(settle(order.reference)), "paid");
+  await must(visitor.rpc("cancel_order", { order_token: order.token }));
+  expire(order.token);
+  const seen = await read(order.token);
+  assert.equal(seen.status, "paid");
+  assert.equal(seen.shops[0].items[0].name, "Dress");
+  assert.equal(left(dress), 0);
+  assert.equal(Number(sql(`select commission from public.order_shops join public.orders on orders.id = order_id where token = '${order.token}'`)), 8);
+});
+
+test("twenty shoppers at once: one gets the last one", async () => {
+  setLeft(dress, 1);
+  const tries = await Promise.all(Array.from({ length: 20 }, () => start(one())));
+  assert.equal(tries.filter(({ error }) => !error).length, 1);
+  assert.ok(tries.every(({ error }) => !error || /sold_out/.test(error.message)));
+  assert.equal(left(dress), 0);
+});
+
+test("shoppers buying the same two items in opposite order never lock up", async () => {
+  setLeft(dress, 40);
+  setLeft(scarf, 40);
+  const lines = [...one(), { item: scarf, option: "", quantity: 1 }];
+  const tries = await Promise.all(Array.from({ length: 20 }, (_, index) => start(index % 2 ? lines : lines.toReversed(), { expected: 150.5 })));
+  assert.deepEqual(tries.map(({ error }) => error?.message).filter(Boolean), []);
+  assert.equal(left(dress), 20);
+  assert.equal(left(scarf), 20);
+});
+
+test("an unpaid order gives its items back once", async () => {
+  setLeft(dress, 1);
+  const order = await must(start(one()));
+  expire(order.token);
+  expire(order.token);
+  await must(visitor.rpc("cancel_order", { order_token: order.token }));
+  assert.equal((await read(order.token)).status, "expired");
+  assert.equal(left(dress), 1);
+});
+
+test("paying late still works if the item is there, and is refunded if not", async () => {
+  setLeft(dress, 1);
+  const late = await must(start(one()));
+  expire(late.token);
+  assert.equal(await must(settle(late.reference)), "paid");
+  assert.equal(left(dress), 0);
+
+  setLeft(dress, 1);
+  const beaten = await must(start(one()));
+  expire(beaten.token);
+  await must(start(one()));
+  assert.equal(await must(settle(beaten.reference)), "refund_due");
+  assert.equal(left(dress), 0);
+  await must(visitor.rpc("mark_refunded", { server_key: serverKey, order_reference: beaten.reference }));
+  assert.equal(await must(settle(beaten.reference)), "refunded");
+});
+
+test("a cancelled or replaced order is refunded if it is paid anyway", async () => {
+  setLeft(dress, 1);
+  const first = await must(start(one()));
+  const second = await must(start(one(), { replaces: first.token }));
+  assert.equal(left(dress), 0);
+  assert.equal(await must(settle(first.reference)), "refund_due");
+  assert.equal(await must(settle(second.reference)), "paid");
+});
+
+test("the wrong amount or the wrong kind of money is never a sale", async () => {
+  setLeft(dress, 1);
+  const order = await must(start(one()));
+  await refused(settle(order.reference, 120, { is_test: false }), /wrong_mode/);
+  assert.equal(await must(settle(order.reference, 1)), "refund_due");
+  assert.equal(left(dress), 1);
+});
+
+test("changed prices, missing items and bad carts are refused, and hold nothing", async () => {
+  setLeft(dress, 5);
+  await refused(start(one(), { expected: 119 }), /price_changed/);
+  await refused(start([{ item: crypto.randomUUID(), option: "", quantity: 1 }]), /item_gone/);
+  await refused(start([{ item: dress, option: "XL", quantity: 1 }]), /sold_out/);
+  await refused(start([{ item: dress, option: "", quantity: -1 }], { expected: -80 }), /check constraint/);
+  await refused(start([{ item: dress, option: "", quantity: 6 }], { expected: 620 }), /sold_out/);
+  await refused(start([]), /bad_cart/);
+  await must(seller.rpc("set_item_hidden", { target: dress, hide: true }));
+  await refused(start(one()), /item_gone/);
+  await must(seller.rpc("set_item_hidden", { target: dress, hide: false }));
+  assert.equal(left(dress), 5);
+});
+
+test("one person cannot hold everything", async () => {
+  setLeft(dress, 50);
+  const buyer = { name: "Esi Owusu", phone: "233549999999", email: "", address: "Near the Osu post office" };
+  for (let turn = 0; turn < 3; turn++) await must(start(one(), { buyer }));
+  await refused(start(one(), { buyer }), /too_many_holds/);
+});

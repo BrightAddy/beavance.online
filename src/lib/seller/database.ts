@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import type { Category } from "@/lib/catalogue";
+import type { Category, DeliveryArea } from "@/lib/catalogue";
 import type { PageColumns } from "@/lib/pages";
 import { databaseKey, databaseUrl } from "@/lib/database";
 import { sellerWidths } from "@/lib/photos";
@@ -22,6 +22,7 @@ export type SellerStore = {
   status: StoreStatus;
   note: string | null;
   created_at: string;
+  shop_delivery?: DeliveryArea[];
 } & PageColumns;
 
 export type SellerStock = { option: string; position: number; quantity: number };
@@ -48,6 +49,8 @@ const messages: [RegExp, string][] = [
   [/link_taken|shops_slug/, "That store link is taken. Try another one."],
   [/(tiktok|instagram|facebook)_url/, "Check the name of your TikTok, Instagram or Facebook page."],
   [/shops_slug_check/, "Use small letters, numbers and dashes in your store link."],
+  [/same_area/, "You have the same area twice. Remove one of them."],
+  [/shop_delivery_area_check/, "Give each area a name with at least 2 letters."],
   [/none_left/, "There are none left to mark as sold."],
   [/too_many_items/, "Your store is full at 200 items. Delete some you no longer sell."],
   [/not_signed_in|JWT/, "You have been signed out. Sign in again."],

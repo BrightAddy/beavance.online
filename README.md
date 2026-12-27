@@ -49,6 +49,21 @@ The live project is `beavance` in Supabase (`bseoxioawtnqxaprzmmd`, Ireland), an
 
 The Netlify project `beavance-test` (https://beavance-test.netlify.app) is a copy for trying this out. It uses the live project's database.
 
+## Checkout
+
+Shoppers pay on Paystack's own page. Only test keys work for now: a live key does not open checkout (`src/lib/server/paystack.ts`). That file is the only one that talks to Paystack, so another payment company can take its place.
+
+1. `/api/checkout` makes the order and sets its items aside for 10 minutes. A job in the database puts them back on sale if nobody pays.
+2. The shopper pays and comes back to `/order/<token>`. Paystack also calls `/api/paystack`, in case they close the page.
+3. Both ask Paystack itself whether the money arrived before the order counts as paid. Money that arrives after the items are gone is sent back.
+
+To turn it on, set these in Netlify as secrets, then deploy again:
+
+- `CHECKOUT_KEY`: a long random text. Put its fingerprint in the database: `insert into private.checkout_key values (encode(sha256('the text'), 'hex'));`
+- `PAYSTACK_SECRET_KEY`: from Paystack, under Settings, API Keys & Webhooks. It starts with `sk_test_`. On the same page, set the webhook URL to `https://<the site>/api/paystack`.
+
+Orders paid with test money are marked `test` in the `orders` table. Delete them before launch.
+
 ## Not built yet
 
-Payment, orders, and holding an item for 10 minutes at checkout. The cart's checkout button is off until then. Beavance keeps 8% of each sale (`src/lib/seller/commission.ts`).
+Order pages for sellers, delivery codes, rider links, seller payouts and refunds for problems. Beavance keeps 8% of the items in each sale, not of the delivery fee (`src/lib/seller/commission.ts`).

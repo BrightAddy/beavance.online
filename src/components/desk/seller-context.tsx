@@ -28,7 +28,7 @@ export function SellerGate({ children }: { children: React.ReactNode }) {
   const reload = useCallback(async () => {
     if (!owner) return;
     try {
-      const found = await ask(database.from("shops").select().eq("owner", owner).maybeSingle<SellerStore>());
+      const found = await ask(database.from("shops").select("*, shop_delivery(area, fee)").order("position", { referencedTable: "shop_delivery" }).eq("owner", owner).maybeSingle<SellerStore>());
       setItems(found ? await readItems(found.id) : []);
       setStore(found);
       setError("");

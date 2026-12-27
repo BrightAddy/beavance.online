@@ -1,6 +1,6 @@
 import type { Catalogue, Product } from "./catalogue";
 
-export type CartLine = { slug: string; option: string | null; quantity: number };
+export type CartLine = { slug: string; option: string | null; quantity: number; /** Left for another time, so not bought at checkout. */ later?: boolean };
 
 export type CartItem = { line: CartLine; product: Product };
 
@@ -13,6 +13,9 @@ export function cartItems(lines: CartLine[], { getProduct }: Catalogue): CartIte
     return product ? [{ line, product }] : [];
   });
 }
+
+/** What the shopper is buying now: chosen, and still in stock. */
+export const chosenItems = (items: CartItem[]) => items.filter((item) => !item.line.later && lineStock(item) > 0);
 
 export function cartTotal(items: CartItem[]) {
   return items.reduce((sum, { line, product }) => sum + product.price * line.quantity, 0);

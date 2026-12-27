@@ -33,11 +33,22 @@ export function Dashboard() {
     <div className="py-6 md:py-10">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <h1 className="heading">{store.name}</h1>
-        <Link href="/sell/store" className="flex h-11 items-center font-medium underline underline-offset-4">
-          Store details
-        </Link>
+        <div className="flex gap-5">
+          <Link href="/sell/delivery" className="flex h-11 items-center font-medium underline underline-offset-4">
+            Delivery fees
+          </Link>
+          <Link href="/sell/store" className="flex h-11 items-center font-medium underline underline-offset-4">
+            Store details
+          </Link>
+        </div>
       </div>
       <Status store={store} empty={items.length === 0} />
+      {!store.shop_delivery?.length && (
+        <Link href="/sell/delivery" className="mt-3 block rounded-lg border border-line p-4 hover:border-ink">
+          <span className="block font-semibold">Set your delivery fees</span>
+          <span className="mt-1 block text-muted">Shoppers cannot buy from you until you say where you deliver.</span>
+        </Link>
+      )}
 
       <div className="mt-5 grid grid-cols-2 gap-3">
         <Link href="/sell/item" className="button h-14 px-4 text-lg">

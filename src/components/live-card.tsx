@@ -25,7 +25,7 @@ export function LiveCard({ live }: { live: Live }) {
         className="zoom absolute inset-0 -z-10"
       />
       <span className="self-start rounded-full bg-ink/80 px-3 py-1.5 text-sm font-medium text-white">
-        {store.name} on {store.platform}
+        {store.name} on {store.platforms[0]}
       </span>
       <span className="flex w-full items-center gap-3 rounded-md bg-white p-2">
         <span className="size-14 shrink-0 overflow-hidden rounded-sm bg-mist">

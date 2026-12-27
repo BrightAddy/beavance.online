@@ -27,8 +27,9 @@ const shop = {
   shop_category: "Fashion",
   shop_area: "Osu",
   shop_city: "Accra",
-  shop_platform: "TikTok",
-  shop_live_url: "https://www.tiktok.com/@testcloset",
+  shop_tiktok: "https://tiktok.com/@testcloset",
+  shop_instagram: "https://instagram.com/testcloset",
+  shop_facebook: "https://facebook.com/testcloset",
   shop_about: "",
 };
 
@@ -74,14 +75,15 @@ before(async () => {
 test("a shop can be opened once, under a free link", async () => {
   await refused(visitor.rpc("open_shop", shop), /permission denied/);
   await refused(ama.client.rpc("open_shop", { ...shop, shop_slug: "admin" }), /link_taken/);
-  await refused(ama.client.rpc("open_shop", { ...shop, shop_live_url: "javascript:alert(1)//tiktok.com/x" }), /check constraint/);
-  await refused(ama.client.rpc("open_shop", { ...shop, shop_live_url: "https://eviltiktok.com/x" }), /check constraint/);
+  await refused(ama.client.rpc("open_shop", { ...shop, shop_tiktok: "javascript:alert(1)//tiktok.com/x" }), /check constraint/);
+  await refused(ama.client.rpc("open_shop", { ...shop, shop_tiktok: "https://eviltiktok.com/x" }), /check constraint/);
+  await refused(ama.client.rpc("open_shop", { ...shop, shop_facebook: "https://tiktok.com/@x" }), /check constraint/);
   await must(ama.client.rpc("open_shop", shop));
   await refused(ama.client.rpc("open_shop", { ...shop, shop_slug: "second-shop" }), /duplicate key/);
   await refused(kofi.client.rpc("open_shop", shop), /link_taken/);
-  // Kofi has no page. A page needs both its app and its link.
-  await refused(kofi.client.rpc("open_shop", { ...shop, shop_slug: "test-kofi", shop_live_url: null }), /check constraint/);
-  await must(kofi.client.rpc("open_shop", { ...shop, shop_name: "Kofi", shop_slug: "test-kofi", shop_platform: null, shop_live_url: null }));
+  // Kofi has no page anywhere.
+  const noPages = { shop_tiktok: null, shop_instagram: null, shop_facebook: null };
+  await must(kofi.client.rpc("open_shop", { ...shop, ...noPages, shop_name: "Kofi", shop_slug: "test-kofi" }));
 });
 
 test("nothing shows until the admin approves", async () => {

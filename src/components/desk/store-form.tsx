@@ -1,19 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { categories, type Category, type Platform } from "@/lib/catalogue";
+import { categories, platforms, type Category, type Platform } from "@/lib/catalogue";
+import { storePages } from "@/lib/pages";
 import { commissionPercent } from "@/lib/seller/commission";
 import { ask, database, explain, Problem, type SellerStore } from "@/lib/seller/database";
-import { isLink, linkStart, pageLink, pageName } from "@/lib/seller/page-link";
-import { Choices, ErrorLine, Field, input } from "./fields";
-
-/** A box that starts with a part of the link that never changes. */
-const linkBox =
-  "flex h-13 items-center rounded-md border border-line pl-4 hover:border-ink has-focus-visible:border-palm has-focus-visible:outline-3 has-focus-visible:outline-palm";
-const linkInput = "h-full min-w-0 flex-1 bg-transparent pr-4 text-base font-medium outline-none!";
-
-const noPage = "None of these";
-const pages = ["TikTok", "Instagram", "Facebook", noPage] as const;
+import { pageLink, pageName } from "@/lib/seller/page-link";
+import { Choices, ErrorLine, Field, input, linkBox, linkInput, Pill } from "./fields";
+import { PageField } from "./page-field";
 
 const cities = [
   "Accra",
@@ -49,33 +43,44 @@ export function StoreForm({ store, onSaved }: { store?: SellerStore; onSaved: ()
   const [category, setCategory] = useState<Category | "">(store?.category ?? "");
   const [area, setArea] = useState(store?.area ?? "");
   const [city, setCity] = useState(store?.city ?? "");
-  const [app, setApp] = useState<Platform | typeof noPage | "">(store ? (store.platform ?? noPage) : "");
-  const [page, setPage] = useState(store?.platform && store.live_url ? pageName(store.platform, store.live_url) : "");
+  const [saved] = useState(() => (store ? storePages(store) : []));
+  const [chosen, setChosen] = useState<Platform[]>(saved.map(({ platform }) => platform));
+  const [noPage, setNoPage] = useState(store !== undefined && saved.length === 0);
+  const [names, setNames] = useState<Record<Platform, string>>(() => ({
+    TikTok: "",
+    Instagram: "",
+    Facebook: "",
+    ...Object.fromEntries(saved.map(({ platform, url }) => [platform, pageName(platform, url)])),
+  }));
   const [about, setAbout] = useState(store?.about ?? "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   const link = (ownLink ?? toLink(name)).replace(/-$/, ownLink === null ? "" : "-");
 
-  const platform = app === noPage || app === "" ? null : app;
-  const liveUrl = platform && pageLink(platform, page);
+  /** The link to save for one app, or null if they do not use it. */
+  function chosenLink(platform: Platform) {
+    if (!chosen.includes(platform)) return null;
+    const url = pageLink(platform, names[platform]);
+    if (url) return url;
+    throw new Problem(`Check your ${platform} name.${platform === "Facebook" ? "" : " It has no spaces."} Type it just as it shows on ${platform}.`);
+  }
 
   async function save() {
     setBusy(true);
     setError("");
-    const details = {
-      shop_name: name,
-      shop_category: category,
-      shop_area: area,
-      shop_city: city,
-      shop_platform: platform,
-      shop_live_url: liveUrl,
-      shop_about: about,
-    };
     try {
-      if (platform && !liveUrl) {
-        throw new Problem(`Check your ${platform} name.${platform === "Facebook" ? "" : " It has no spaces."} Type it just as it shows on ${platform}.`);
-      }
+      if (chosen.length === 0 && !noPage) throw new Problem("Pick where you sell, or None of these.");
+      const details = {
+        shop_name: name,
+        shop_category: category,
+        shop_area: area,
+        shop_city: city,
+        shop_tiktok: chosenLink("TikTok"),
+        shop_instagram: chosenLink("Instagram"),
+        shop_facebook: chosenLink("Facebook"),
+        shop_about: about,
+      };
       if (store) {
         await ask(database.rpc("update_shop", details));
       } else {
@@ -179,45 +184,41 @@ export function StoreForm({ store, onSaved }: { store?: SellerStore; onSaved: ()
           )}
         </Field>
       </div>
-      <Choices label="Do you sell on any of these?" values={pages} value={app} onChange={setApp} />
-      {app === noPage && <p className="text-muted">That is fine. We may call you to check your store. You can add a page later.</p>}
-      {platform && (
-        <Field
-          label={`Your ${platform} name`}
-          help={
-            liveUrl ? (
-              <>
-                {platform === "Facebook" && /\s/.test(page.trim())
-                  ? "Facebook links have no spaces, so we will search Facebook for this name."
-                  : "We will look at this page to check your store is yours."}{" "}
-                <a href={liveUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-ink underline underline-offset-4">
-                  See what it opens
-                </a>
-              </>
-            ) : (
-              `Type your ${platform} name to finish the link.`
-            )
-          }
-        >
-          {(props) => (
-            <span className={linkBox}>
-              {!isLink(page) && <span className="text-muted">{linkStart(platform)}</span>}
-              <input
-                {...props}
-                required
-                maxLength={300}
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                placeholder="amascloset"
-                value={page}
-                onChange={(event) => setPage(pageName(platform, event.target.value))}
-                className={linkInput}
-              />
-            </span>
-          )}
-        </Field>
-      )}
+      <fieldset>
+        <legend className="font-medium">Do you sell on any of these?</legend>
+        <p className="mt-0.5 mb-2 text-sm text-muted">Pick every one you use.</p>
+        <div className="flex flex-wrap gap-2">
+          {platforms.map((platform) => (
+            <Pill
+              key={platform}
+              type="checkbox"
+              checked={chosen.includes(platform)}
+              onChange={() => {
+                setNoPage(false);
+                setChosen(chosen.includes(platform) ? chosen.filter((other) => other !== platform) : [...chosen, platform]);
+              }}
+            >
+              {platform}
+            </Pill>
+          ))}
+          <Pill
+            type="checkbox"
+            checked={noPage}
+            onChange={() => {
+              setNoPage(!noPage);
+              setChosen([]);
+            }}
+          >
+            None of these
+          </Pill>
+        </div>
+      </fieldset>
+      {noPage && <p className="text-muted">That is fine. We may call you to check your store. You can add a page later.</p>}
+      {platforms
+        .filter((platform) => chosen.includes(platform))
+        .map((platform) => (
+          <PageField key={platform} platform={platform} value={names[platform]} onChange={(value) => setNames({ ...names, [platform]: value })} />
+        ))}
       <Field label="One line about your store (optional)" help={`${160 - about.length} letters left`}>
         {(props) => (
           <textarea

@@ -7,6 +7,9 @@ import { ProductGrid } from "@/components/product-grid";
 import { ShareButton } from "@/components/share-button";
 import { storeAddress } from "@/lib/catalogue";
 
+/** Such as TikTok, Instagram and Facebook. */
+const inWords = new Intl.ListFormat("en-GB");
+
 export function StoreView({ slug }: { slug: string }) {
   const { getStore, getStoreProducts } = useCatalogue();
   const store = getStore(slug);
@@ -27,7 +30,7 @@ export function StoreView({ slug }: { slug: string }) {
           <h1 className="title">{store.name}</h1>
           <p className="mt-2 max-w-xl text-lg leading-snug">{store.about}</p>
           <p className="mt-2 text-muted">
-            {storeAddress(store)}.{store.platform && ` Goes live on ${store.platform}.`}
+            {storeAddress(store)}.{store.platforms.length > 0 && ` Also on ${inWords.format(store.platforms)}.`}
           </p>
         </div>
         <div className="mt-5 flex items-center gap-3 rounded-lg bg-mist p-2 pl-4 lg:mt-0">

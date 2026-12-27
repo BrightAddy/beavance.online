@@ -2,7 +2,9 @@ export const categories = ["Phones & tech", "Shoes", "Fashion", "Bags", "Beauty"
 
 export type Category = (typeof categories)[number];
 
-export type Platform = "Facebook" | "Instagram" | "TikTok";
+export const platforms = ["TikTok", "Instagram", "Facebook"] as const;
+
+export type Platform = (typeof platforms)[number];
 
 export type Store = {
   /** The store's own link: beavance.online/<slug>. */
@@ -12,7 +14,8 @@ export type Store = {
   /** The market or neighbourhood shoppers know, such as Circle in Accra. */
   area?: string;
   city: string;
-  platform?: Platform;
+  /** Where else the seller sells. Empty if nowhere. */
+  platforms: Platform[];
   about: string;
 };
 

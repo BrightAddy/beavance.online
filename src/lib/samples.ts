@@ -2,14 +2,14 @@ import type { Product, Store } from "./catalogue";
 
 // Sample stores and items, shown until real vendors list their own.
 export const sampleStores: Store[] = [
-  { slug: "sneaker-spot", name: "Sneaker Spot", category: "Shoes", area: "Circle", city: "Accra", platform: "TikTok", about: "Fresh sneakers and trainers, shown live every weekend." },
-  { slug: "circle-gadgets", name: "Circle Gadgets", category: "Phones & tech", area: "Circle", city: "Accra", platform: "TikTok", about: "Phones, watches and sound, tested before they leave the shop." },
-  { slug: "amas-closet", name: "Ama's Closet", category: "Fashion", area: "Osu", city: "Accra", platform: "TikTok", about: "Wax print, linen and the jewellery to go with them." },
-  { slug: "nii-menswear", name: "Nii Menswear", category: "Fashion", area: "Makola", city: "Accra", platform: "Instagram", about: "Shirts and basics for men, from print to plain." },
-  { slug: "osu-leather", name: "Osu Leather", category: "Bags", area: "Osu", city: "Accra", platform: "Instagram", about: "Leather bags made to be carried for years." },
-  { slug: "kofi-kicks", name: "Kofi Kicks", category: "Shoes", area: "Adum", city: "Kumasi", platform: "Facebook", about: "Sandals, slides and smart shoes for women and men." },
-  { slug: "tamale-naturals", name: "Tamale Naturals", category: "Beauty", city: "Tamale", platform: "Facebook", about: "Shea, oils and scents for skin that glows." },
-  { slug: "bolga-weave", name: "Bolga Weave", category: "Household", city: "Bolgatanga", platform: "Instagram", about: "Hand-woven baskets and tableware for the home." },
+  { slug: "sneaker-spot", name: "Sneaker Spot", category: "Shoes", area: "Circle", city: "Accra", platforms: ["TikTok"], about: "Fresh sneakers and trainers, shown live every weekend." },
+  { slug: "circle-gadgets", name: "Circle Gadgets", category: "Phones & tech", area: "Circle", city: "Accra", platforms: ["TikTok"], about: "Phones, watches and sound, tested before they leave the shop." },
+  { slug: "amas-closet", name: "Ama's Closet", category: "Fashion", area: "Osu", city: "Accra", platforms: ["TikTok"], about: "Wax print, linen and the jewellery to go with them." },
+  { slug: "nii-menswear", name: "Nii Menswear", category: "Fashion", area: "Makola", city: "Accra", platforms: ["Instagram"], about: "Shirts and basics for men, from print to plain." },
+  { slug: "osu-leather", name: "Osu Leather", category: "Bags", area: "Osu", city: "Accra", platforms: ["Instagram"], about: "Leather bags made to be carried for years." },
+  { slug: "kofi-kicks", name: "Kofi Kicks", category: "Shoes", area: "Adum", city: "Kumasi", platforms: ["Facebook"], about: "Sandals, slides and smart shoes for women and men." },
+  { slug: "tamale-naturals", name: "Tamale Naturals", category: "Beauty", city: "Tamale", platforms: ["Facebook"], about: "Shea, oils and scents for skin that glows." },
+  { slug: "bolga-weave", name: "Bolga Weave", category: "Household", city: "Bolgatanga", platforms: ["Instagram"], about: "Hand-woven baskets and tableware for the home." },
 ];
 
 /** photos is how many there are, saved as public/photos/<slug>-<number>-<width>.webp. */

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Photo } from "@/components/photo";
 import { formatCedi, storeAddress } from "@/lib/catalogue";
 import { ask, database, explain, readItems, type SellerItem, type SellerStore, type StoreStatus } from "@/lib/seller/database";
+import { storePages } from "@/lib/pages";
 import { pageName } from "@/lib/seller/page-link";
 import { readablePhone } from "@/lib/seller/phone";
 import { ErrorLine, input } from "./fields";
@@ -103,6 +104,7 @@ export function Admin() {
 }
 
 function StoreRow({ store, seller, onChanged, open: startOpen = false }: Listing & { onChanged: () => Promise<void>; open?: boolean }) {
+  const pages = storePages(store);
   const [open, setOpen] = useState(startOpen);
   const [items, setItems] = useState<SellerItem[] | null>(null);
   /** Set while writing why a store is being refused or paused. */
@@ -177,15 +179,14 @@ function StoreRow({ store, seller, onChanged, open: startOpen = false }: Listing
                 </>
               )}
             </dd>
-            <dt className="text-muted">Their page</dt>
-            <dd className="min-w-0">
-              {store.platform && store.live_url ? (
-                <a href={store.live_url} target="_blank" rel="noopener noreferrer" className="block truncate font-medium underline underline-offset-4">
-                  {pageName(store.platform, store.live_url).replace("https://", "")} on {store.platform}
+            <dt className="text-muted">{pages.length > 1 ? "Their pages" : "Their page"}</dt>
+            <dd className="min-w-0 space-y-1">
+              {pages.map(({ platform, url }) => (
+                <a key={platform} href={url} target="_blank" rel="noopener noreferrer" className="block truncate font-medium underline underline-offset-4">
+                  {pageName(platform, url).replace("https://", "")} on {platform}
                 </a>
-              ) : (
-                <span className="font-medium">None. Call the seller to check the store.</span>
-              )}
+              ))}
+              {pages.length === 0 && <span className="font-medium">None. Call the seller to check the store.</span>}
             </dd>
             <dt className="text-muted">Store link</dt>
             <dd className="font-medium">beavance.online/{store.slug}</dd>

@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
-import type { Category, Platform } from "@/lib/catalogue";
+import type { Category } from "@/lib/catalogue";
+import type { PageColumns } from "@/lib/pages";
 import { databaseKey, databaseUrl } from "@/lib/database";
 import { sellerWidths } from "@/lib/photos";
 import { shrinkPhoto } from "./shrink-photo";
@@ -17,14 +18,11 @@ export type SellerStore = {
   category: Category;
   area: string | null;
   city: string;
-  /** Both are null when the seller has no page. */
-  platform: Platform | null;
-  live_url: string | null;
   about: string;
   status: StoreStatus;
   note: string | null;
   created_at: string;
-};
+} & PageColumns;
 
 export type SellerStock = { option: string; position: number; quantity: number };
 
@@ -48,7 +46,7 @@ export class Problem extends Error {}
 
 const messages: [RegExp, string][] = [
   [/link_taken|shops_slug/, "That store link is taken. Try another one."],
-  [/live_url/, "Check the name of your TikTok, Instagram or Facebook page."],
+  [/(tiktok|instagram|facebook)_url/, "Check the name of your TikTok, Instagram or Facebook page."],
   [/shops_slug_check/, "Use small letters, numbers and dashes in your store link."],
   [/none_left/, "There are none left to mark as sold."],
   [/too_many_items/, "Your store is full at 200 items. Delete some you no longer sell."],

@@ -2,7 +2,7 @@
 // Run with: npm run db:start && npm run db:reset && npm run test:db
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { before, test } from "node:test";
+import { after, before, test } from "node:test";
 import { createClient } from "@supabase/supabase-js";
 
 const url = process.env.SUPABASE_URL ?? "http://127.0.0.1:54321";
@@ -34,7 +34,7 @@ const start = (lines, over = {}) =>
     server_key: serverKey,
     buyer: { name: "Esi Owusu", phone: `23324${String(++buyers).padStart(7, "0")}`, email: "", address: "Near the Osu post office" },
     lines,
-    areas: { "checkout-shop": "Osu" },
+    to_place: "adum-kumasi",
     expected: 120,
     replaces: null,
     visitor_id: `visitor-${buyers}`,
@@ -58,8 +58,8 @@ before(async () => {
   await must(seller.rpc("set_pin", { new_pin: "482915" }));
   await must(
     seller.rpc("open_shop", {
-      seller_name: "Yaw Boateng", shop_name: "Checkout Shop", shop_slug: "checkout-shop", shop_category: "Fashion", shop_area: "Osu",
-      shop_city: "Accra", shop_tiktok: null, shop_instagram: null, shop_facebook: null, shop_about: "",
+      seller_name: "Yaw Boateng", shop_name: "Checkout Shop", shop_slug: "checkout-shop", shop_category: "Fashion", shop_place: "osu-accra",
+      shop_tiktok: null, shop_instagram: null, shop_facebook: null, shop_about: "",
     }),
   );
   const item = (name, price) =>
@@ -73,13 +73,48 @@ before(async () => {
   sql("update public.shops set status = 'approved' where slug = 'checkout-shop'");
 });
 
-test("only the seller sets their delivery fees", async () => {
-  await refused(visitor.rpc("save_delivery", { areas: [] }), /permission denied/);
-  await refused(seller.rpc("save_delivery", { areas: [{ area: "Osu", fee: -1 }] }), /check constraint/);
-  await refused(seller.rpc("save_delivery", { areas: [{ area: "Osu", fee: 1 }, { area: "osu ", fee: 2 }] }), /same_area/);
+const feeTo = async (place) => (await must(visitor.rpc("delivery_fees", { to_place: place, shop_slugs: ["checkout-shop"] })))["checkout-shop"];
+
+after(() => sql("update public.delivery_rate set most = 40"));
+
+test("fees come from the distance, and only the seller or the admin changes them", async () => {
+  // From Osu: next door, across Accra, and another region. The usual rate is 10, 2 per km and 40 at most.
+  const [home, near, far] = [await feeTo("osu-accra"), await feeTo("circle-accra"), await feeTo("tamale-northern")];
+  assert.equal(home, 10);
+  assert.ok(near > 10 && near < 25, `Osu to Circle was ${near}`);
+  assert.equal(far, 40);
+  assert.equal(await feeTo("nowhere"), undefined);
+
+  const rate = (start, km, most) => ({ new_start: start, new_per_km: km, new_most: most });
+  await refused(visitor.rpc("save_delivery_rate", rate(1, 1, 1)), /permission denied/);
+  await refused(seller.rpc("save_usual_rate", rate(1, 1, 1)), /not_admin/);
+  await refused(seller.rpc("save_delivery_rate", rate(-1, 1, 1)), /check constraint/);
+  await refused(seller.rpc("save_delivery_rate", rate(1, null, 1)), /whole_rate/);
+  await must(seller.rpc("save_delivery_rate", rate(5, 1, 20)));
+  assert.equal(await feeTo("tamale-northern"), 20);
+
+  // Back to the usual rate, which follows the admin's changes.
+  await must(seller.rpc("save_delivery_rate", rate(null, null, null)));
+  sql("update public.delivery_rate set most = 20");
+  assert.equal(await feeTo("tamale-northern"), 20);
+});
+
+test("a shop with no place cannot be bought from", async () => {
+  sql("update public.shops set place = null where slug = 'checkout-shop'");
+  assert.equal(await feeTo("osu-accra"), undefined);
   await refused(start(one()), /no_area: Checkout Shop/);
-  await must(seller.rpc("save_delivery", { areas: [{ area: "Osu", fee: 20 }, { area: "Tema", fee: 45.5 }] }));
-  assert.equal((await must(visitor.from("shop_delivery").select())).filter(({ area }) => area === "Tema")[0].fee, 45.5);
+  sql("update public.shops set place = 'osu-accra' where slug = 'checkout-shop'");
+  await refused(start(one(), { to_place: "nowhere" }), /no_area/);
+});
+
+test("places are found from a few letters, even spelled wrong", async () => {
+  const find = async (typed) => (await must(visitor.rpc("find_places", { typed }))).map(({ label }) => label);
+  assert.equal((await find("osu"))[0], "Osu, Accra");
+  assert.equal((await find("Kumasi"))[0], "Kumasi, Ashanti");
+  assert.equal((await find("east leg"))[0], "East Legon, Accra");
+  assert.ok((await find("dansomen")).includes("Dansoman, Accra"));
+  assert.deepEqual(await find("%"), []);
+  assert.ok((await find("a_")).length <= 8);
 });
 
 test("nobody but the server can make or settle orders, or read the tables", async () => {

@@ -17,11 +17,7 @@ export type Store = {
   /** Where else the seller sells. Empty if nowhere. */
   platforms: Platform[];
   about: string;
-  /** Where the store delivers and for how much, in its own order. Empty until the seller sets it. */
-  delivery?: DeliveryArea[];
 };
-
-export type DeliveryArea = { area: string; fee: number };
 
 export type Product = {
   slug: string;

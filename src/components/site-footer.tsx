@@ -37,7 +37,12 @@ export function SiteFooter() {
             Sell on Beavance
           </Link>
         </nav>
-        <p className="border-t border-white/20 pt-6 text-sm text-white/75 md:col-span-3">© 2026 Beavance. Made for Ghana.</p>
+        <p className="border-t border-white/20 pt-6 text-sm text-white/75 md:col-span-3">© 2026 Beavance. Made for Ghana. Place names ©{" "}
+          <a href="https://www.openstreetmap.org/copyright" className="underline underline-offset-4 hover:text-white">
+            OpenStreetMap contributors
+          </a>
+          .
+        </p>
       </div>
     </footer>
   );

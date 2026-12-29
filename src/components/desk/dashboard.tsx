@@ -57,10 +57,10 @@ export function Dashboard() {
       </div>
       <Status store={store} empty={items.length === 0} />
       <PayoutNotice />
-      {!store.shop_delivery?.length && (
-        <Link href="/sell/delivery" className="mt-3 block rounded-lg border border-line p-4 hover:border-ink">
-          <span className="block font-semibold">Set your delivery fees</span>
-          <span className="mt-1 block text-muted">Shoppers cannot buy from you until you say where you deliver.</span>
+      {!store.place && (
+        <Link href="/sell/store" className="mt-3 block rounded-lg border border-line p-4 hover:border-ink">
+          <span className="block font-semibold">Say where you send from</span>
+          <span className="mt-1 block text-muted">Pick your area once and we work out every delivery fee. Shoppers cannot buy from you before that.</span>
         </Link>
       )}
 

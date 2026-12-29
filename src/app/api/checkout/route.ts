@@ -11,7 +11,7 @@ const problem = (message: string, status = 400) => Response.json({ error: messag
 function explain(message: string) {
   const name = message.split(": ").slice(1).join(": ");
   if (message.startsWith("sold_out")) return `${name} has just sold out, or someone is paying for it now. Take it out of your cart to go on.`;
-  if (message.startsWith("no_area")) return `Choose where ${name} should deliver.`;
+  if (message.startsWith("no_area")) return `Pick your area again. If that does not help, ${name} has not said where it sends from, so you cannot buy from it yet.`;
   if (message.startsWith("price_changed")) return "A price or delivery fee has just changed. Check the new total, then pay.";
   if (message.startsWith("item_gone")) return "Something in your cart is no longer on sale. Go back to your cart to check it.";
   if (message.startsWith("too_many_holds")) return "You have several unfinished payments. Finish one, or wait 10 minutes.";
@@ -45,7 +45,7 @@ export async function POST(request: Request) {
     order = await runAsServer("start_order", {
       buyer,
       lines: typed.lines,
-      areas: typed.areas ?? {},
+      to_place: text(typed.place),
       expected: typed.expected,
       replaces: uuid.test(text(typed.replaces)) ? typed.replaces : null,
       visitor_id: visitor,

@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import type { Category, DeliveryArea } from "@/lib/catalogue";
+import type { Category } from "@/lib/catalogue";
 import type { PageColumns } from "@/lib/pages";
 import { databaseKey, databaseUrl } from "@/lib/database";
 import { sellerWidths } from "@/lib/photos";
@@ -23,7 +23,12 @@ export type SellerStore = {
   status: StoreStatus;
   note: string | null;
   created_at: string;
-  shop_delivery?: DeliveryArea[];
+  /** Where they send from. Stores opened before the list of places may not have one. */
+  place: string | null;
+  /** Their own delivery rate. All empty for the usual one. */
+  fee_start: number | null;
+  fee_per_km: number | null;
+  fee_most: number | null;
 } & PageColumns;
 
 export type SellerStock = { option: string; position: number; quantity: number };
@@ -76,8 +81,7 @@ const messages: [RegExp, string][] = [
   [/link_taken|shops_slug/, "That store link is taken. Try another one."],
   [/(tiktok|instagram|facebook)_url/, "Check the name of your TikTok, Instagram or Facebook page."],
   [/shops_slug_check/, "Use small letters, numbers and dashes in your store link."],
-  [/same_area/, "You have the same area twice. Remove one of them."],
-  [/shop_delivery_area_check/, "Give each area a name with at least 2 letters."],
+  [/no_place/, "Pick your area from the list."],
   [/already_sent|not_on_the_way|no_order/, "This order has changed since you opened it. Look at it again."],
   [/amount_changed/, "The amount changed since you opened this page. Load it again before you send any money."],
   [/already_decided/, "This was already settled. Load the page again."],

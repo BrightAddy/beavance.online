@@ -105,6 +105,7 @@ export function Stores() {
         {[
           { href: "/admin/problems", label: "Problems with orders" },
           { href: "/admin/payouts", label: "Pay sellers" },
+          { href: "/admin/delivery", label: "Delivery prices" },
         ].map(({ href, label }) => (
           <Link key={href} href={href} className="flex items-center justify-between rounded-lg border border-line p-4 text-lg font-semibold hover:border-ink">
             {label}

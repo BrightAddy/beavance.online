@@ -33,8 +33,8 @@ async function join(phone, name, slug) {
   await must(person.rpc("set_pin", { new_pin: "482915" }));
   await must(
     person.rpc("open_shop", {
-      seller_name: "Test Seller", shop_name: name, shop_slug: slug, shop_category: "Fashion", shop_area: "Osu",
-      shop_city: "Accra", shop_tiktok: null, shop_instagram: null, shop_facebook: null, shop_about: "",
+      seller_name: "Test Seller", shop_name: name, shop_slug: slug, shop_category: "Fashion", shop_place: "osu-accra",
+      shop_tiktok: null, shop_instagram: null, shop_facebook: null, shop_about: "",
     }),
   );
   return { person, user };
@@ -47,7 +47,7 @@ async function order(paid = true) {
     visitor.rpc("start_order", {
       server_key: serverKey,
       buyer: { name: "Esi Owusu", phone: `23354${String(++buyers).padStart(7, "0")}`, email: "", address: "Near the Osu post office" },
-      lines: [{ item, option: "", quantity: 1 }], areas: { "delivery-shop": "Osu" }, expected: 120, replaces: null, visitor_id: `rider-${buyers}`, is_test: true,
+      lines: [{ item, option: "", quantity: 1 }], to_place: "osu-accra", expected: 120, replaces: null, visitor_id: `rider-${buyers}`, is_test: true,
     }),
   );
   if (paid) await must(visitor.rpc("settle_order", { server_key: serverKey, order_reference: made.reference, amount: 120, is_test: true }));
@@ -77,7 +77,7 @@ before(async () => {
       item_photos: [`${joined.user.id}/one`], item_option_label: null, stock: [{ option: "", quantity: 100 }],
     }),
   );
-  await must(seller.rpc("save_delivery", { areas: [{ area: "Osu", fee: 20 }] }));
+  await must(seller.rpc("save_delivery_rate", { new_start: 20, new_per_km: 0, new_most: 20 }));
   sql("update public.shops set status = 'approved' where slug = 'delivery-shop'");
   photo = `${joined.user.id}/package.jpg`;
   await must(seller.storage.from("proof").upload(photo, new Blob(["x"], { type: "image/jpeg" }), { contentType: "image/jpeg", upsert: false }));

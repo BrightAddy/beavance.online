@@ -1,30 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { categories, platforms, type Category, type Platform } from "@/lib/catalogue";
+import { PlacePicker } from "@/components/place-picker";
+import { categories, platforms, storeAddress, type Category, type Platform } from "@/lib/catalogue";
 import { storePages } from "@/lib/pages";
+import type { Place } from "@/lib/place";
 import { commissionPercent } from "@/lib/seller/commission";
 import { ask, database, explain, Problem, type SellerStore } from "@/lib/seller/database";
 import { pageLink, pageName } from "@/lib/seller/page-link";
 import { Choices, ErrorLine, Field, input, linkBox, linkInput, Pill } from "./fields";
 import { PageField } from "./page-field";
-
-const cities = [
-  "Accra",
-  "Bolgatanga",
-  "Cape Coast",
-  "Ho",
-  "Kasoa",
-  "Koforidua",
-  "Kumasi",
-  "Obuasi",
-  "Sunyani",
-  "Takoradi",
-  "Tamale",
-  "Techiman",
-  "Tema",
-  "Wa",
-];
 
 export const toLink = (text: string) =>
   text
@@ -41,8 +26,9 @@ export function StoreForm({ store, onSaved }: { store?: SellerStore; onSaved: ()
   /** Follows the store name until the seller types their own. */
   const [ownLink, setOwnLink] = useState<string | null>(null);
   const [category, setCategory] = useState<Category | "">(store?.category ?? "");
-  const [area, setArea] = useState(store?.area ?? "");
-  const [city, setCity] = useState(store?.city ?? "");
+  const [place, setPlace] = useState<Place | null>(
+    store?.place ? { id: store.place, label: storeAddress({ city: store.city, area: store.area ?? undefined }) } : null,
+  );
   const [saved] = useState(() => (store ? storePages(store) : []));
   const [chosen, setChosen] = useState<Platform[]>(saved.map(({ platform }) => platform));
   const [noPage, setNoPage] = useState(store !== undefined && saved.length === 0);
@@ -74,8 +60,7 @@ export function StoreForm({ store, onSaved }: { store?: SellerStore; onSaved: ()
       const details = {
         shop_name: name,
         shop_category: category,
-        shop_area: area,
-        shop_city: city,
+        shop_place: place?.id,
         shop_tiktok: chosenLink("TikTok"),
         shop_instagram: chosenLink("Instagram"),
         shop_facebook: chosenLink("Facebook"),
@@ -150,40 +135,9 @@ export function StoreForm({ store, onSaved }: { store?: SellerStore; onSaved: ()
         </Field>
       )}
       <Choices label="What do you mostly sell?" values={categories} value={category} onChange={setCategory} />
-      <div className="grid gap-6 sm:grid-cols-2">
-        <Field label="Town or city">
-          {(props) => (
-            <input
-              {...props}
-              required
-              minLength={2}
-              maxLength={40}
-              list="cities"
-              value={city}
-              onChange={(event) => setCity(event.target.value)}
-              className={input}
-            />
-          )}
-        </Field>
-        <datalist id="cities">
-          {cities.map((option) => (
-            <option key={option} value={option} />
-          ))}
-        </datalist>
-        <Field label="Area or market (optional)">
-          {(props) => (
-            <input
-              {...props}
-              minLength={2}
-              maxLength={40}
-              placeholder="Such as Circle or Makola"
-              value={area}
-              onChange={(event) => setArea(event.target.value)}
-              className={input}
-            />
-          )}
-        </Field>
-      </div>
+      <Field label="Where do you send items from?" help="Type your area or town, then pick it. We work out your delivery fees from here.">
+        {(props) => <PlacePicker {...props} value={place} onChange={setPlace} />}
+      </Field>
       <fieldset>
         <legend className="font-medium">Do you sell on any of these?</legend>
         <p className="mt-0.5 mb-2 text-sm text-muted">Pick every one you use.</p>

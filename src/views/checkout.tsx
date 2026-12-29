@@ -2,21 +2,24 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useCatalogue } from "@/components/catalogue-context";
 import { ErrorLine, Field, input } from "@/components/desk/fields";
 import { Icon } from "@/components/icons";
 import { Photo } from "@/components/photo";
+import { PlacePicker } from "@/components/place-picker";
 import { Price } from "@/components/price";
 import { useShop } from "@/components/shop-context";
 import { TestNotice } from "@/components/test-notice";
 import { UnpaidOrder } from "@/components/unpaid-order";
 import { cartItems, cartTotal, chosenItems, lineKey } from "@/lib/cart";
 import { formatCedi } from "@/lib/catalogue";
+import { runPublic } from "@/lib/database";
 import { rememberUnpaidOrder, saveOrder, unpaidOrder } from "@/lib/order";
 import { ghanaPhone } from "@/lib/phone";
+import { savedPlace, savePlace, type Place } from "@/lib/place";
 
-const fee = (amount: number) => (amount === 0 ? "Free" : formatCedi(amount));
+const price = (amount: number) => (amount === 0 ? "Free" : formatCedi(amount));
 
 export function CheckoutView() {
   const router = useRouter();
@@ -26,8 +29,11 @@ export function CheckoutView() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [address, setAddress] = useState("");
-  /** The delivery area picked for each store. */
-  const [areas, setAreas] = useState<Record<string, string>>({});
+  const [place, setPlace] = useState<Place | null>(null);
+  /** What each store asks to deliver there. A store that has not said where it sends from is missing. */
+  const [fees, setFees] = useState<Record<string, number> | null>(null);
+  /** Goes up to ask for the fees again. */
+  const [round, setRound] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -35,17 +41,33 @@ export function CheckoutView() {
   const parts = catalogue.stores.flatMap((store) => {
     const items = chosen.filter(({ product }) => product.storeSlug === store.slug);
     if (items.length === 0) return [];
-    const delivery = store.delivery ?? [];
-    return [{ store, items, delivery, picked: delivery.find(({ area }) => area === areas[store.slug]) }];
+    return [{ store, items, fee: fees?.[store.slug] }];
   });
-  const closed = parts.filter(({ delivery }) => delivery.length === 0);
+  const closed = fees !== null && parts.some(({ fee }) => fee === undefined);
   const itemsTotal = cartTotal(chosen);
-  const deliveryTotal = parts.reduce((sum, { picked }) => sum + (picked?.fee ?? 0), 0);
+  const deliveryTotal = parts.reduce((sum, { fee }) => sum + (fee ?? 0), 0);
   // Adding decimals can leave a stray fraction of a pesewa.
   const total = Math.round((itemsTotal + deliveryTotal) * 100) / 100;
-  const ready = parts.every(({ picked }) => picked);
+  const ready = fees !== null && !closed;
+  const slugs = parts.map(({ store }) => store.slug).join(" ");
+
+  useEffect(() => setPlace(savedPlace()), []);
+
+  useEffect(() => {
+    setFees(null);
+    if (!place || !slugs) return;
+    let current = true;
+    runPublic<Record<string, number>>("delivery_fees", { to_place: place.id, shop_slugs: slugs.split(" ") }).then(
+      (answer) => current && setFees(answer),
+      () => current && setError("The delivery fee did not load. Check your connection, then pick your area again."),
+    );
+    return () => {
+      current = false;
+    };
+  }, [place, slugs, round]);
 
   async function pay() {
+    if (!place || !ready) return setError("Wait for the delivery fee, or pick your area again.");
     if (!ghanaPhone(phone)) return setError("Check your phone number. It must be a Ghana number.");
     setBusy(true);
     setError("");
@@ -59,7 +81,7 @@ export function CheckoutView() {
           email,
           address,
           lines: chosen.map(({ line, product }) => ({ item: product.id, option: line.option ?? "", quantity: line.quantity })),
-          areas,
+          place: place.id,
           expected: total,
           replaces: unpaidOrder(),
         }),
@@ -68,12 +90,16 @@ export function CheckoutView() {
       if (response.ok) {
         rememberUnpaidOrder(answer.token);
         saveOrder(answer.token);
+        savePlace(place);
         window.location.assign(answer.url);
         return;
       }
       setError(answer.error);
       // Prices, fees or stock are not what this page shows.
-      if (response.status === 409) router.refresh();
+      if (response.status === 409) {
+        router.refresh();
+        setRound(round + 1);
+      }
     } catch {
       setError("That did not work. Check your connection and try again.");
     }
@@ -134,7 +160,19 @@ export function CheckoutView() {
                 )}
               </Field>
             </div>
-            <Field label="Delivery address" help="Add a landmark, so the rider can find you.">
+            <Field label="Your area or town" help="Type it, then pick it from the list. This sets your delivery fee.">
+              {(props) => (
+                <PlacePicker
+                  {...props}
+                  value={place}
+                  onChange={(picked) => {
+                    setPlace(picked);
+                    setError("");
+                  }}
+                />
+              )}
+            </Field>
+            <Field label="Address and landmark" help="So the rider can find you.">
               {(props) => (
                 <textarea
                   {...props}
@@ -156,7 +194,7 @@ export function CheckoutView() {
             </Field>
           </section>
 
-          {parts.map(({ store, items, delivery }) => (
+          {parts.map(({ store, items, fee }) => (
             <section key={store.slug} aria-label={store.name} className="border-t border-line pt-5">
               <h2 className="flex items-center gap-2 text-xl font-semibold">
                 <Icon name="stores" className="size-5.5" />
@@ -179,34 +217,20 @@ export function CheckoutView() {
                   </li>
                 ))}
               </ul>
-              {delivery.length > 0 ? (
-                <div className="mt-4">
-                  <Field label={`Where should ${store.name} deliver?`}>
-                    {(props) => (
-                      <span className="relative block">
-                        <select
-                          {...props}
-                          required
-                          value={areas[store.slug] ?? ""}
-                          onChange={(event) => setAreas({ ...areas, [store.slug]: event.target.value })}
-                          className={`${input} cursor-pointer appearance-none pr-10`}
-                        >
-                          <option value="" disabled>
-                            Choose your area
-                          </option>
-                          {delivery.map((option) => (
-                            <option key={option.area} value={option.area}>
-                              {option.area}, {fee(option.fee)}
-                            </option>
-                          ))}
-                        </select>
-                        <Icon name="down" className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2" />
+              {fees && (
+                <p className={`mt-4 rounded-md bg-mist p-3 ${fee === undefined ? "font-medium" : "flex justify-between gap-3"}`}>
+                  {fee === undefined ? (
+                    "This store has not said where it sends from yet, so you cannot buy from it today."
+                  ) : (
+                    <>
+                      <span>
+                        Delivery to {place?.label}
+                        {items.length > 1 && <span className="block text-sm text-muted">One fee for all {items.length} items</span>}
                       </span>
-                    )}
-                  </Field>
-                </div>
-              ) : (
-                <p className="mt-4 rounded-md bg-mist p-3 font-medium">This store has not set its delivery fees yet, so you cannot buy from it today.</p>
+                      <span className="font-semibold">{price(fee)}</span>
+                    </>
+                  )}
+                </p>
               )}
             </section>
           ))}
@@ -221,7 +245,7 @@ export function CheckoutView() {
             </div>
             <div className="flex justify-between">
               <dt>Delivery</dt>
-              <dd>{ready ? fee(deliveryTotal) : "Choose your area"}</dd>
+              <dd>{ready ? price(deliveryTotal) : place && !closed ? "Working it out" : "Pick your area"}</dd>
             </div>
             <div className="flex items-center justify-between border-t border-line pt-3 text-lg font-semibold">
               <dt>Total</dt>
@@ -233,7 +257,7 @@ export function CheckoutView() {
           <div className="mt-3">
             <ErrorLine>{error}</ErrorLine>
           </div>
-          {closed.length > 0 ? (
+          {closed ? (
             <Link href="/cart" className="button mt-3 h-14 w-full text-lg">
               Change your cart
             </Link>

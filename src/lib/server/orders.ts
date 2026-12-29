@@ -1,5 +1,5 @@
 import { databaseKey, databaseUrl } from "@/lib/database";
-import { findPayment, paymentsReady, refund } from "./paystack";
+import { findPayment, paymentsReady, refundAll, refundPart } from "./paystack";
 
 /** Proves to the database that a call comes from this server. Only its fingerprint is kept there. */
 const serverKey = process.env.CHECKOUT_KEY;
@@ -45,8 +45,22 @@ export async function checkPayment(reference: string): Promise<"none" | "trying"
     is_test: payment.domain === "test",
   });
   if (status === "refund_due") {
-    await refund(reference);
+    await refundAll(reference);
     await runAsServer("mark_refunded", { order_reference: reference });
   }
   return "paid";
+}
+
+/**
+ * Sends the refunds the database has decided on. Safe to run any number of times: it hands out each refund once.
+ * One that may or may not have gone through stays "sending", so the admin can look in Paystack instead of paying twice.
+ */
+export async function sendRefunds() {
+  for (const { id, reference, amount } of await runAsServer<{ id: string; reference: string; amount: number }[]>("claim_refunds", {})) {
+    try {
+      await runAsServer("finish_refund", { target: id, failure: await refundPart(reference, amount) });
+    } catch (error) {
+      console.error("refund", id, error);
+    }
+  }
 }

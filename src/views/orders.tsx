@@ -15,7 +15,7 @@ import { ask, database, explain } from "@/lib/seller/database";
 const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Accra" });
 
 const over = ({ status, shops }: OrderSummary) =>
-  status === "expired" || status === "refunded" || (status === "paid" && shops.every(({ stage }) => stage === "delivered" || stage === "refused"));
+  status === "expired" || status === "refunded" || (status === "paid" && shops.every(({ stage }) => stage === "delivered" || stage === "refused" || stage === "cancelled"));
 
 /** Where a paid order is. With several stores, the one with the most left to do counts. */
 function progress(shops: OrderSummary["shops"]) {
@@ -23,6 +23,7 @@ function progress(shops: OrderSummary["shops"]) {
   if (at("packing")) return at("sent", "delivered") ? "Partly on its way" : "Paid, being packed";
   if (at("sent")) return "On its way";
   if (at("no_code")) return "Waiting for a delivery check";
+  if (at("cancelled")) return "Cancelled, refunded";
   return at("refused") ? "Not handed over" : "Delivered";
 }
 

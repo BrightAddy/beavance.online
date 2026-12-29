@@ -6,7 +6,7 @@ import { CodeForm } from "@/components/code-form";
 import { Icon } from "@/components/icons";
 import { Photo } from "@/components/photo";
 import { formatCedi } from "@/lib/catalogue";
-import type { CodeAnswer, Stage } from "@/lib/order";
+import { nudgeRefunds, problems, type CodeAnswer, type Decision, type Stage } from "@/lib/order";
 import { ghanaPhone, readablePhone } from "@/lib/phone";
 import { ask, database, explain, Problem, readOrders, uploadProof, type SellerOrder } from "@/lib/seller/database";
 import { useShare } from "./copy-link";
@@ -20,6 +20,13 @@ const outcomes: Record<Exclude<Stage, "packing" | "sent">, string> = {
   delivered: "Delivered with the code",
   no_code: "Delivered, no code. Beavance is checking",
   refused: "Code refused, package returned",
+  cancelled: "Cancelled by Beavance",
+};
+
+const decisions: Record<Decision, string> = {
+  refund_all: "Beavance refunded the shopper in full",
+  refund_items: "Beavance refunded the items, not the delivery fee",
+  no_refund: "Beavance decided there is no refund",
 };
 
 const quiet = "h-11 cursor-pointer font-medium underline underline-offset-4 disabled:opacity-60";
@@ -92,6 +99,14 @@ function OrderCard({ order, onChanged }: { order: SellerOrder; onChanged: () => 
       </p>
       {order.test && <p className="mt-2 rounded-md bg-ink px-3 py-1.5 text-sm font-medium text-white">Test order. Do not send anything.</p>}
       {!open && <p className="mt-2 font-semibold">{outcomes[order.stage as keyof typeof outcomes]}</p>}
+      {(order.problem || order.decision) && (
+        <div className="mt-3 rounded-md bg-mist p-3">
+          {order.problem && <p className="font-semibold">The shopper says: {problems[order.problem].toLowerCase()}</p>}
+          {order.details && <p>“{order.details}”</p>}
+          <p className="text-muted">{order.decision ? decisions[order.decision] : "Beavance is looking at it. Keep your messages with the shopper and rider."}</p>
+          {order.note && <p>“{order.note}”</p>}
+        </div>
+      )}
       <ul className="mt-3 space-y-2">
         {order.items.map((item) => (
           <li key={`${item.name}${item.option}`} className="flex items-center gap-3">
@@ -207,7 +222,12 @@ function OnTheWay({ order, onChanged }: { order: SellerOrder; onChanged: () => P
           <button
             type="button"
             disabled={busy}
-            onClick={() => run(() => ask(database.rpc("report_refused", { target: order.id })))}
+            onClick={() =>
+              run(async () => {
+                await ask(database.rpc("report_refused", { target: order.id }));
+                await nudgeRefunds();
+              })
+            }
             className="button mt-3 bg-alert hover:bg-ink disabled:opacity-60"
           >
             Yes, it is coming back

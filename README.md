@@ -76,6 +76,12 @@ Each store's part of an order has its own 4-digit code and its own rider link.
 
 The seller never sees the code. Package photos are in the private `proof` store, open only to the seller and the admin.
 
+## Problems and refunds
+
+A shopper can report a problem on their order page for 24 hours after delivery, or once a package is 3 days late. The admin settles it at `/admin/problems`: refund everything, refund the items only, or no refund. A refused code refunds the items by itself.
+
+The database decides what to refund and `/api/refunds` sends it through Paystack. A refund that fails, or that Paystack never answered about, waits on the admin's page. Shoppers' photos are in the database, in `private.problem_photos`.
+
 ## Not built yet
 
-Seller payouts, refunds after a refused or disputed delivery, and a page to settle disputes. Beavance keeps 8% of the items in each sale, not of the delivery fee (`src/lib/seller/commission.ts`).
+Seller payouts. Beavance keeps 8% of the items in each sale, not of the delivery fee (`src/lib/seller/commission.ts`).

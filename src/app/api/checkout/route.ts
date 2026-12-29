@@ -15,6 +15,7 @@ function explain(message: string) {
   if (message.startsWith("price_changed")) return "A price or delivery fee has just changed. Check the new total, then pay.";
   if (message.startsWith("item_gone")) return "Something in your cart is no longer on sale. Go back to your cart to check it.";
   if (message.startsWith("too_many_holds")) return "You have several unfinished payments. Finish one, or wait 10 minutes.";
+  if (message.startsWith("blocked")) return "Orders from this phone number are paused. Contact Beavance.";
   if (/check constraint|invalid input/.test(message)) return "Check your details and try again.";
   return null;
 }

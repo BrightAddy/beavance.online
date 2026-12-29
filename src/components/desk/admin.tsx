@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { Icon } from "@/components/icons";
 import { Photo } from "@/components/photo";
 import { formatCedi, storeAddress } from "@/lib/catalogue";
 import { ask, database, explain, readItems, type SellerItem, type SellerStore, type StoreStatus } from "@/lib/seller/database";
@@ -74,6 +76,11 @@ export function Admin() {
 
   return (
     <div className="py-6 md:py-10">
+      <Link href="/admin/problems" className="mb-8 flex items-center gap-3 rounded-lg border border-line p-4 hover:border-ink">
+        <Icon name="orders" />
+        <span className="flex-1 text-lg font-semibold">Problems with orders</span>
+        <Icon name="right" className="size-5" />
+      </Link>
       <h1 className="heading">New stores to check ({waiting.length})</h1>
       <ErrorLine>{error}</ErrorLine>
       {waiting.length === 0 && <p className="mt-3 rounded-lg bg-mist px-6 py-10 text-center text-lg">Nobody is waiting.</p>}

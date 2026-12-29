@@ -1,5 +1,13 @@
 /** How far one store's part of an order has come. The database sets these. */
-export type Stage = "packing" | "sent" | "delivered" | "no_code" | "refused";
+export type Stage = "packing" | "sent" | "delivered" | "no_code" | "refused" | "cancelled";
+
+export const problems = {
+  not_arrived: "It never came",
+  faulty: "It is damaged or faulty",
+  wrong_item: "It is not what I ordered",
+};
+export type ProblemKind = keyof typeof problems;
+export type Decision = "refund_all" | "refund_items" | "no_refund";
 
 /** What happened when someone typed a delivery code. */
 export type CodeAnswer = { result: "delivered" | "locked" } | { result: "wrong"; left: number };
@@ -27,6 +35,12 @@ export type Order = {
     locked: boolean;
     /** Only while the package is on its way. */
     code: string | null;
+    can_report: boolean;
+    reported: boolean;
+    decision: Decision | null;
+    /** What Beavance wrote about the decision. */
+    note: string | null;
+    refunded: number;
     items: { id: string | null; name: string; photo: string; option: string; price: number; quantity: number }[];
   }[];
 };
@@ -81,3 +95,6 @@ export function rememberUnpaidOrder(token: string | null) {
     // Storage is blocked. The hold simply runs out by itself.
   }
 }
+
+/** Asks the server to send refunds that have just been decided. If this fails, the next call sends them. */
+export const nudgeRefunds = () => fetch("/api/refunds", { method: "POST" }).catch(() => null);

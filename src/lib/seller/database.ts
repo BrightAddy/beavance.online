@@ -3,7 +3,7 @@ import type { Category, DeliveryArea } from "@/lib/catalogue";
 import type { PageColumns } from "@/lib/pages";
 import { databaseKey, databaseUrl } from "@/lib/database";
 import { sellerWidths } from "@/lib/photos";
-import type { Stage } from "@/lib/order";
+import type { Decision, ProblemKind, Stage } from "@/lib/order";
 import { shrinkPhoto } from "./shrink-photo";
 
 /** Only the seller and admin pages load this. They are not shown at all without a database. */
@@ -60,6 +60,10 @@ export type SellerOrder = {
   locked: boolean;
   /** Only while the package is on its way. */
   rider_token: string | null;
+  problem: ProblemKind | null;
+  details: string | null;
+  decision: Decision | null;
+  note: string | null;
   items: { name: string; photo: string; option: string; price: number; quantity: number }[];
 };
 
@@ -75,6 +79,7 @@ const messages: [RegExp, string][] = [
   [/same_area/, "You have the same area twice. Remove one of them."],
   [/shop_delivery_area_check/, "Give each area a name with at least 2 letters."],
   [/already_sent|not_on_the_way|no_order/, "This order has changed since you opened it. Look at it again."],
+  [/already_decided/, "This was already settled. Load the page again."],
   [/no_photo/, "The photo did not arrive. Add it again."],
   [/none_left/, "There are none left to mark as sold."],
   [/too_many_items/, "Your store is full at 200 items. Delete some you no longer sell."],

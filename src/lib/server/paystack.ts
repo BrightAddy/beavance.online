@@ -43,7 +43,14 @@ export async function findPayment(reference: string) {
 }
 
 /** Sends all the money back. Asking twice for the same payment is fine: Paystack refuses the second. */
-export async function refund(reference: string) {
+export async function refundAll(reference: string) {
   const { ok, message } = await ask("/refund", { transaction: reference });
   if (!ok && !/already|fully|reversed/i.test(message)) throw new Error(`Paystack did not refund the payment: ${message}`);
+}
+
+/** Sends part of a payment back. Gives the reason if Paystack refuses, and throws if there is no telling whether it went through. */
+export async function refundPart(reference: string, amount: number): Promise<string | null> {
+  const { ok, status, message } = await ask("/refund", { transaction: reference, amount: Math.round(amount * 100) });
+  if (!ok && status >= 500) throw new Error(`Paystack did not answer about the refund: ${message}`);
+  return ok ? null : message;
 }

@@ -180,3 +180,124 @@ test("no code: a report needs a photo and the rider, a refusal ends the delivery
   await refused(visitor.rpc("rider_deliver", { link: back.rider, typed: back.code }), /not_on_the_way/);
   await refused(seller.rpc("report_refused", { target: given.part }), /not_on_the_way/);
 });
+
+const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).toString("base64");
+const report = (made, what = "faulty", photos = [jpeg], details = "It is torn") =>
+  visitor.rpc("report_problem", { order_token: made.token, target: made.part, what, details, photos });
+const refunds = (part) => sql(`select coalesce(string_agg(amount || ' ' || status, ', ' order by created_at), '') from public.refunds where order_shop_id = '${part}'`);
+const claim = () => visitor.rpc("claim_refunds", { server_key: serverKey });
+let admin;
+
+async function delivered() {
+  const made = await sent();
+  assert.equal((await must(visitor.rpc("rider_deliver", { link: made.rider, typed: made.code }))).result, "delivered");
+  return made;
+}
+
+test("a problem can be reported once, in time, with a photo", async () => {
+  const made = await delivered();
+  assert.equal((await read(made.token)).can_report, true);
+  await refused(report(made, "faulty", []), /no_photo/);
+  await refused(report(made, "faulty", [Buffer.from("<svg>").toString("base64")]), /bad_photo/);
+  await refused(report(made, "faulty", Array(4).fill(jpeg)), /too_many_photos/);
+  await refused(report({ ...made, token: crypto.randomUUID() }), /no_order/);
+  await must(report(made));
+  await refused(report(made), /too_late/);
+  const seen = await read(made.token);
+  assert.deepEqual([seen.reported, seen.can_report], [true, false]);
+  assert.equal((await mine(made.part)).details, "It is torn");
+
+  const old = await delivered();
+  sql(`update public.order_shops set finished_at = now() - interval '25 hours' where id = '${old.part}'`);
+  await refused(report(old), /too_late/);
+
+  const late = await sent();
+  await refused(report(late, "not_arrived", []), /too_late/);
+  sql(`update public.orders set paid_at = now() - interval '4 days' where token = '${late.token}'`);
+  await refused(report(late), /bad_problem/);
+  await must(report(late, "not_arrived", []));
+});
+
+test("only the admin settles problems, and a shopper never gets the same money twice", async () => {
+  sql("delete from auth.users where phone = '233200000009'");
+  admin = connect();
+  await must(admin.auth.signInWithOtp({ phone: "233200000009" }));
+  await must(admin.auth.verifyOtp({ phone: "233200000009", token: "123456", type: "sms" }));
+  sql("insert into private.admins select id from auth.users where phone = '233200000009'");
+  sql("update public.refunds set status = 'sent'");
+
+  const made = await delivered();
+  const decide = (person, new_decision, target = made.part) => person.rpc("decide_problem", { target, new_decision, note: "Seen the photo" });
+  await refused(decide(admin, "refund_all"), /no_problem/);
+  await must(report(made));
+  for (const [name, values] of [
+    ["problem_list", {}], ["problem_photos", { target: made.part }], ["decide_problem", { target: made.part, new_decision: "refund_all", note: "" }],
+    ["block_shopper", { shopper: "233241234567", block: true }], ["fix_refund", { target: made.part, was_sent: true }],
+  ]) {
+    await refused(seller.rpc(name, values), /not_admin/);
+    await refused(visitor.rpc(name, values), /permission denied/);
+  }
+  const row = (await must(admin.rpc("problem_list"))).find(({ id }) => id === made.part);
+  assert.deepEqual([row.open, row.problem, row.photos, row.packing_photo], [true, "faulty", 1, photo]);
+  assert.deepEqual(await must(admin.rpc("problem_photos", { target: made.part })), [jpeg]);
+  assert.equal((await admin.storage.from("proof").download(photo)).error, null);
+  await must(decide(admin, "refund_items"));
+  await refused(decide(admin, "refund_all"), /already_decided/);
+  assert.equal(refunds(made.part), "100.00 due");
+
+  // Refused at the door pays back the items by itself. A later decision only adds the rest.
+  const back = await sent();
+  await must(seller.rpc("report_refused", { target: back.part }));
+  assert.equal(refunds(back.part), "100.00 due");
+  await must(report(back, "not_arrived", []));
+  await must(decide(admin, "refund_all", back.part));
+  assert.equal(refunds(back.part), "100.00 due, 20.00 due");
+
+  const late = await sent();
+  sql(`update public.orders set paid_at = now() - interval '4 days' where token = '${late.token}'`);
+  await must(report(late, "not_arrived", []));
+  await must(decide(admin, "refund_all", late.part));
+  assert.equal((await read(late.token)).stage, "cancelled");
+  await refused(visitor.rpc("rider_deliver", { link: late.rider, typed: late.code }), /not_on_the_way/);
+});
+
+test("each refund is sent once, and a failure waits for the admin", async () => {
+  await refused(visitor.rpc("claim_refunds", { server_key: "guess" }), /not_server/);
+  const batches = await Promise.all(Array.from({ length: 5 }, () => must(claim())));
+  const claimed = batches.flat();
+  assert.equal(claimed.length, 4);
+  assert.equal(new Set(claimed.map(({ id }) => id)).size, 4);
+  const finish = (target, failure = null) => visitor.rpc("finish_refund", { server_key: serverKey, target, failure });
+  await must(finish(claimed[0].id));
+  await must(finish(claimed[1].id, "Not enough balance"));
+  assert.deepEqual(await must(claim()), []);
+  await must(admin.rpc("fix_refund", { target: claimed[1].id, was_sent: false }));
+  assert.deepEqual((await must(claim())).map(({ id }) => id), [claimed[1].id]);
+  await must(admin.rpc("fix_refund", { target: claimed[0].id, was_sent: false }));
+  assert.deepEqual(await must(claim()), [], "a sent refund stays sent");
+});
+
+test("without a code: the shopper can confirm, or the admin accepts the proof", async () => {
+  const handed = async () => {
+    const made = await sent();
+    await must(seller.rpc("report_no_code", { target: made.part, photo, rider: "Kojo Mensah", phone: "233241234567" }));
+    return made;
+  };
+  const one = await handed();
+  await must(visitor.rpc("confirm_received", { order_token: crypto.randomUUID(), target: one.part }));
+  assert.equal((await read(one.token)).stage, "no_code");
+  await must(visitor.rpc("confirm_received", { order_token: one.token, target: one.part }));
+  assert.equal((await read(one.token)).stage, "delivered");
+
+  const two = await handed();
+  assert.equal((await must(admin.rpc("problem_list"))).find(({ id }) => id === two.part).waiting, true);
+  await must(admin.rpc("decide_problem", { target: two.part, new_decision: "no_refund", note: "" }));
+  assert.equal((await read(two.token)).stage, "delivered");
+  assert.equal(refunds(two.part), "");
+});
+
+test("a blocked number cannot order", async () => {
+  await must(admin.rpc("block_shopper", { shopper: `23354${String(buyers + 1).padStart(7, "0")}`, block: true }));
+  await assert.rejects(order(), /blocked/);
+  await must(order());
+});

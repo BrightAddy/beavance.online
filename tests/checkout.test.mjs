@@ -55,6 +55,7 @@ before(async () => {
   seller = connect();
   await must(seller.auth.signInWithOtp({ phone: "233200000003" }));
   const { user } = await must(seller.auth.verifyOtp({ phone: "233200000003", token: "123456", type: "sms" }));
+  await must(seller.rpc("set_pin", { new_pin: "482915" }));
   await must(
     seller.rpc("open_shop", {
       seller_name: "Yaw Boateng", shop_name: "Checkout Shop", shop_slug: "checkout-shop", shop_category: "Fashion", shop_area: "Osu",

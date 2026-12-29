@@ -44,6 +44,19 @@ create index on public.refunds (status) where status <> 'sent';
 alter table public.refunds enable row level security;
 revoke all on public.refunds from anon, authenticated;
 
+-- Package photos are behind the PIN too.
+create or replace function private.may_add_proof() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select private.is_unlocked()
+    and exists (select 1 from public.sellers where user_id = auth.uid())
+    and (select count(*) from storage.objects where bucket_id = 'proof' and owner_id = auth.uid()::text) < 5000;
+$$;
+
+alter policy "Sellers and the admin see proof" on storage.objects using (
+  bucket_id = 'proof'
+  and (((storage.foldername(name))[1] = (select auth.uid())::text and (select private.is_unlocked())) or (select private.is_admin()))
+);
+
 create function private.check_admin() returns void
 language plpgsql stable security definer set search_path = '' as $$
 begin
@@ -193,16 +206,18 @@ begin
   if part.id is null or new_decision is null then raise exception 'no_order'; end if;
   if part.decided_at is not null then raise exception 'already_decided'; end if;
   if part.problem_at is null and part.stage <> 'no_code' then raise exception 'no_problem'; end if;
+  -- A package still on its way has only one end the admin can give it. Otherwise the report stays open.
+  if part.stage in ('packing', 'sent') and new_decision <> 'refund_all' then raise exception 'not_delivered'; end if;
 
   update public.order_shops set
     decision = new_decision, decision_note = nullif(trim(note), ''), decided_at = now(),
     -- Nothing more can happen to a package whose money went back, and a handover the admin accepts counts as delivered.
     stage = case
-      when stage in ('packing', 'sent') and new_decision <> 'no_refund' then 'cancelled'
+      when stage in ('packing', 'sent') then 'cancelled'
       when stage = 'no_code' and new_decision = 'no_refund' then 'delivered'
       else stage
     end,
-    finished_at = case when stage in ('packing', 'sent') and new_decision <> 'no_refund' then now() else finished_at end
+    finished_at = case when stage in ('packing', 'sent') then now() else finished_at end
   where id = part.id;
   if new_decision = 'refund_all' then
     perform private.refund_up_to(part.id, part.items_total + part.delivery_fee);

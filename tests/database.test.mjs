@@ -14,6 +14,8 @@ const sql = (text) => execFileSync("psql", [database, "-Atqc", text], { encoding
 
 async function signIn(phone) {
   const client = connect();
+  // The sign-in service allows one code every few seconds for each number.
+  sql(`update auth.users set confirmation_sent_at = null, recovery_sent_at = null where phone = '${phone}'`);
   assert.ifError((await client.auth.signInWithOtp({ phone })).error);
   const { data, error } = await client.auth.verifyOtp({ phone, token: "123456", type: "sms" });
   assert.ifError(error);
@@ -48,6 +50,7 @@ const item = (id, over = {}) => ({
   ...over,
 });
 
+const pin = "482915";
 const visitor = connect();
 let ama, kofi, admin, dress;
 
@@ -70,6 +73,7 @@ before(async () => {
   sql("delete from auth.users where phone in ('233200000001', '233200000002', '233200000009')");
   [ama, kofi, admin] = [await signIn("233200000001"), await signIn("233200000002"), await signIn("233200000009")];
   sql(`insert into private.admins values ('${admin.id}')`);
+  for (const { client } of [ama, kofi, admin]) await must(client.rpc("set_pin", { new_pin: pin }));
 });
 
 test("a shop can be opened once, under a free link", async () => {
@@ -169,6 +173,127 @@ test("a refused shop goes back in the queue when changed, a paused one does not"
   await must(ama.client.rpc("update_shop", details));
   assert.equal(await status(), "paused");
   assert.equal((await must(visitor.from("items").select().eq("id", dress))).length, 0);
+});
+
+test("a new sign-in can do nothing until it gives the PIN", async () => {
+  await refused(visitor.rpc("pin_state"), /permission denied/);
+  const { client } = await signIn("233200000001");
+  assert.equal(await must(client.rpc("pin_state")), "needed");
+  await refused(client.rpc("change_stock", { target: dress, choice: "14", change: -1 }), /pin_needed/);
+  await refused(client.rpc("my_payout"), /pin_needed/);
+  await refused(client.rpc("set_pin", { new_pin: "739164" }), /pin_exists/);
+  const photo = new Blob([new Uint8Array(10)], { type: "image/jpeg" });
+  await refused(client.storage.from("photos").upload(`${ama.id}/y-480.jpg`, photo), /row-level security/);
+
+  const boss = await signIn("233200000009");
+  assert.equal(await must(boss.client.rpc("am_i_admin")), true);
+  assert.equal((await must(boss.client.from("sellers").select())).length, 0);
+  await refused(boss.client.rpc("all_payouts"), /not_admin/);
+
+  assert.equal(await must(client.rpc("enter_pin", { pin })), "ok");
+  await must(client.rpc("my_payout"));
+  assert.equal(await must(ama.client.rpc("pin_state")), "ok");
+});
+
+test("easy PINs are refused, and guessing locks after five tries even all at once", async () => {
+  await refused(kofi.client.rpc("change_pin", { old_pin: pin, new_pin: "123456" }), /weak_pin/);
+  await refused(kofi.client.rpc("change_pin", { old_pin: pin, new_pin: "777777" }), /weak_pin/);
+  await refused(kofi.client.rpc("change_pin", { old_pin: pin, new_pin: "48291" }), /bad_pin/);
+  const thief = await signIn("233200000002");
+  const guesses = await Promise.all(Array.from({ length: 12 }, (_, i) => must(thief.client.rpc("enter_pin", { pin: String(200000 + i) }))));
+  assert.equal(guesses.filter((answer) => answer === "wrong").length, 4);
+  assert.equal(guesses.filter((answer) => answer === "locked").length, 8);
+  // Not even the right one works now.
+  assert.equal(await must(thief.client.rpc("enter_pin", { pin })), "locked");
+  sql(`update private.pins set locked_until = now() where user_id = '${kofi.id}'`);
+  assert.equal(await must(thief.client.rpc("enter_pin", { pin })), "ok");
+  // A new PIN puts every other phone out.
+  assert.equal(await must(kofi.client.rpc("change_pin", { old_pin: pin, new_pin: "739164" })), "ok");
+  assert.equal(await must(thief.client.rpc("pin_state")), "needed");
+  assert.equal(await must(kofi.client.rpc("pin_state")), "ok");
+});
+
+test("nobody is paid until the admin has checked the card and the number", async () => {
+  const account = { pin, account_network: "MTN", account_number: "233241112223", account_holder: "Ama Mensah" };
+  const owner = sql("select id from public.shops where slug = 'test-closet'");
+  const paidTo = () => sql(`select number from private.payout_account('${owner}')`);
+  const photo = new Blob([new Uint8Array(10)], { type: "image/jpeg" });
+  const card = { card_name: "Mensah Ama Serwaa", card_number: "GHA-123456789-0", card_photo: `${ama.id}/card.jpg` };
+
+  await refused(ama.client.rpc("send_id", card), /account_first/);
+  assert.equal(await must(ama.client.rpc("save_payout_account", { ...account, pin: "000001" })), "wrong");
+  assert.equal(await must(ama.client.rpc("save_payout_account", account)), "ok");
+  await refused(ama.client.rpc("send_id", card), /bad_photo/);
+  await must(ama.client.storage.from("ids").upload(card.card_photo, photo));
+  await refused(kofi.client.storage.from("ids").upload(`${ama.id}/z.jpg`, photo), /row-level security/);
+  await refused(ama.client.rpc("send_id", { ...card, card_name: "Yaw Boateng" }), /name_differs/);
+  await must(ama.client.rpc("send_id", card));
+  await refused(ama.client.rpc("send_id", card), /id_sent/);
+  assert.equal(paidTo(), "");
+
+  // Only the admin can open the photo.
+  assert.ok((await visitor.storage.from("ids").download(card.card_photo)).error);
+  assert.ok((await kofi.client.storage.from("ids").download(card.card_photo)).error);
+  assert.ok((await ama.client.storage.from("ids").download(card.card_photo)).error);
+  await must(admin.client.storage.from("ids").download(card.card_photo));
+
+  const seen = (await must(admin.client.rpc("all_payouts")))[owner];
+  assert.equal(seen.card.number, card.card_number);
+  await refused(ama.client.rpc("review_id", { target: owner, account: seen.account.id, approve: true, new_note: null }), /not_admin/);
+  await must(admin.client.rpc("review_id", { target: owner, account: seen.account.id, approve: true, new_note: null }));
+  assert.equal(paidTo(), "233241112223");
+  await refused(admin.client.rpc("forget_id_photo", { target: owner }), /photo_left/);
+  await must(admin.client.storage.from("ids").remove([card.card_photo]));
+  await must(admin.client.rpc("forget_id_photo", { target: owner }));
+  assert.equal((await must(ama.client.rpc("my_payout"))).card.photo, null);
+});
+
+test("a changed payout number needs a fresh code, waits 24 hours and can be stopped", async () => {
+  const owner = sql("select id from public.shops where slug = 'test-closet'");
+  const paidTo = () => sql(`select number from private.payout_account('${owner}')`);
+  const change = { pin, account_network: "Telecel", account_number: "233201112223", account_holder: "Ama Serwaa Mensah" };
+  const wait = () => sql(`update private.payout_accounts set active_from = now() where shop_id = '${owner}' and cancelled_at is null and active_from > now()`);
+
+  // Proves the age of the code matters, not only that there was one.
+  const old = JSON.stringify({ amr: [{ method: "otp", timestamp: Math.floor(Date.now() / 1000) - 700 }] });
+  assert.equal(sql(`select set_config('request.jwt.claims', '${old}', false); select private.has_fresh_code()`).split("\n").at(-1), "f");
+
+  await refused(ama.client.rpc("save_payout_account", { ...change, account_holder: "Yaw Boateng" }), /name_differs/);
+  assert.equal(await must(ama.client.rpc("save_payout_account", change)), "ok");
+  const { account, waiting } = await must(ama.client.rpc("my_payout"));
+  assert.equal(account.number, "233241112223");
+  assert.equal(waiting.number, change.account_number);
+  assert.ok(new Date(waiting.active_from) - Date.now() > 23.9 * 3600_000);
+  assert.equal(paidTo(), "233241112223");
+
+  await must(ama.client.rpc("stop_payout_change"));
+  wait();
+  assert.equal(paidTo(), "233241112223");
+
+  // Once it starts, it is still not paid before the admin has checked the name.
+  await must(ama.client.rpc("save_payout_account", change));
+  wait();
+  assert.equal(paidTo(), "");
+  const next = (await must(admin.client.rpc("all_payouts")))[owner].account.id;
+  await refused(ama.client.rpc("review_account", { target: next, approve: true }), /not_admin/);
+  await must(admin.client.rpc("review_account", { target: next, approve: true }));
+  assert.equal(paidTo(), change.account_number);
+});
+
+test("the admin can clear a forgotten PIN", async () => {
+  const owner = sql("select id from public.shops where slug = 'test-closet'");
+  await refused(kofi.client.rpc("reset_pin", { target: owner }), /not_admin/);
+  await must(admin.client.rpc("reset_pin", { target: owner }));
+  assert.equal(await must(ama.client.rpc("pin_state")), "none");
+  await refused(ama.client.rpc("my_payout"), /pin_needed/);
+});
+
+test("names match in any order, with a missing middle name", () => {
+  const match = (a, b) => sql(`select private.names_match('${a}', '${b}')`);
+  assert.equal(match("Ama Serwaa Mensah", "MENSAH AMA"), "t");
+  assert.equal(match("Kɔfi Ɛnyo", "ɛnyo kɔfi"), "t");
+  assert.equal(match("Ama Mensah", "Ama Boateng"), "f");
+  assert.equal(match("Ama", "Ama Mensah"), "f");
 });
 
 test("codes only go to Ghana numbers, and only once texts are set up", async () => {

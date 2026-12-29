@@ -82,6 +82,18 @@ A shopper can report a problem on their order page for 24 hours after delivery, 
 
 The database decides what to refund and `/api/refunds` sends it through Paystack. A refund that fails, or that Paystack never answered about, waits on the admin's page. Shoppers' photos are in the database, in `private.problem_photos`.
 
+## Keeping sellers' money safe
+
+- Sellers and the admin give a 6-number PIN once on every new sign-in. `private.my_shop()` and `private.is_admin()` refuse without it, so any new seller or admin function must use them.
+- Pay sellers only through `private.payout_account(shop)`, read at the moment of paying. It gives no row until the admin has approved both the Ghana Card and the name on the number. A changed number starts after 24 hours.
+- The alert about a changed number shows in the seller's store at once. It is also texted once texts are set up.
+- Card photos are in the private `ids` bucket. Only the admin can open them, and they are deleted when the admin answers.
+- Before real sellers send cards: register with the Data Protection Commission, then remove the "Testing only" notice in `src/components/desk/payout.tsx`.
+
+## Paying sellers
+
+`/admin/payouts` lists what each seller is owed once 24 hours have passed since delivery and no problem is open: the items less commission, plus the delivery fee. After a refused code or an items-only refund they get the delivery fee alone. The admin sends the money by hand and records it, and `record_payout` refuses if the amount or the seller's number has changed since. Nothing is sent automatically.
+
 ## Not built yet
 
-Seller payouts. Beavance keeps 8% of the items in each sale, not of the delivery fee (`src/lib/seller/commission.ts`).
+Automatic payouts, which wait for Paystack to confirm its rules. Beavance keeps 8% of the items in each sale, not of the delivery fee (`src/lib/seller/commission.ts`).

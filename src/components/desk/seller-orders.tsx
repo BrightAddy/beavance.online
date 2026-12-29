@@ -33,11 +33,14 @@ const quiet = "h-11 cursor-pointer font-medium underline underline-offset-4 disa
 
 export function SellerOrders() {
   const [orders, setOrders] = useState<SellerOrder[]>();
+  const [earnings, setEarnings] = useState<Earnings>();
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
     try {
-      setOrders(await readOrders());
+      const [found, money] = await Promise.all([readOrders(), ask(database.rpc("my_earnings"))]);
+      setOrders(found);
+      setEarnings(money as Earnings);
       setError("");
     } catch (problem) {
       setError(explain(problem));
@@ -66,10 +69,47 @@ export function SellerOrders() {
       </div>
       <ErrorLine>{error}</ErrorLine>
       {orders.length === 0 && <p className="mt-5 rounded-lg bg-mist px-6 py-12 text-center text-lg">No orders yet. Paid orders show here.</p>}
+      {earnings && orders.length > 0 && <Money earnings={earnings} />}
       <Group title="To pack" orders={packing} onChanged={load} />
       <Group title="On the way" orders={sent} onChanged={load} />
       <Group title="Finished" orders={finished} onChanged={load} />
     </div>
+  );
+}
+
+type Earnings = { ready: number; coming: number; paid: { id: string; amount: number; number: string; paid_at: string }[] };
+
+/** What the seller is owed. Orders move from coming to ready 24 hours after delivery. */
+function Money({ earnings }: { earnings: Earnings }) {
+  return (
+    <section aria-label="Your money" className="mt-5 rounded-lg bg-mist p-4">
+      <dl className="grid grid-cols-2 gap-4">
+        <div>
+          <dt className="text-muted">Ready to be paid</dt>
+          <dd className="text-xl font-semibold">{formatCedi(earnings.ready)}</dd>
+        </div>
+        <div>
+          <dt className="text-muted">Still coming</dt>
+          <dd className="text-xl font-semibold">{formatCedi(earnings.coming)}</dd>
+        </div>
+      </dl>
+      <p className="mt-2 text-sm text-muted">Orders are ready 24 hours after delivery, if the shopper has not reported a problem.</p>
+      {earnings.paid.length > 0 && (
+        <details className="mt-2">
+          <summary className="flex h-11 cursor-pointer items-center font-medium underline underline-offset-4">Payments to you ({earnings.paid.length})</summary>
+          <ul className="space-y-1.5">
+            {earnings.paid.map((payout) => (
+              <li key={payout.id} className="flex justify-between gap-3">
+                <span>
+                  {time.format(new Date(payout.paid_at))}, to {readablePhone(payout.number)}
+                </span>
+                <span className="font-semibold">{formatCedi(payout.amount)}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
   );
 }
 

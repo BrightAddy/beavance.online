@@ -30,6 +30,7 @@ async function join(phone, name, slug) {
   const person = connect();
   await must(person.auth.signInWithOtp({ phone }));
   const { user } = await must(person.auth.verifyOtp({ phone, token: "123456", type: "sms" }));
+  await must(person.rpc("set_pin", { new_pin: "482915" }));
   await must(
     person.rpc("open_shop", {
       seller_name: "Test Seller", shop_name: name, shop_slug: slug, shop_category: "Fashion", shop_area: "Osu",
@@ -224,6 +225,7 @@ test("only the admin settles problems, and a shopper never gets the same money t
   await must(admin.auth.signInWithOtp({ phone: "233200000009" }));
   await must(admin.auth.verifyOtp({ phone: "233200000009", token: "123456", type: "sms" }));
   sql("insert into private.admins select id from auth.users where phone = '233200000009'");
+  await must(admin.rpc("set_pin", { new_pin: "482915" }));
   sql("update public.refunds set status = 'sent'");
 
   const made = await delivered();
@@ -256,6 +258,7 @@ test("only the admin settles problems, and a shopper never gets the same money t
   const late = await sent();
   sql(`update public.orders set paid_at = now() - interval '4 days' where token = '${late.token}'`);
   await must(report(late, "not_arrived", []));
+  await refused(decide(admin, "no_refund", late.part), /not_delivered/);
   await must(decide(admin, "refund_all", late.part));
   assert.equal((await read(late.token)).stage, "cancelled");
   await refused(visitor.rpc("rider_deliver", { link: late.rider, typed: late.code }), /not_on_the_way/);
@@ -300,4 +303,47 @@ test("a blocked number cannot order", async () => {
   await must(admin.rpc("block_shopper", { shopper: `23354${String(buyers + 1).padStart(7, "0")}`, block: true }));
   await assert.rejects(order(), /blocked/);
   await must(order());
+});
+
+test("sellers are owed the right amount, once, and only at their approved number", async () => {
+  sql(`update public.order_shops set payout_id = null, finished_at = null where shop_id = (select id from public.shops where slug = 'delivery-shop')`);
+  const age = (part) => sql(`update public.order_shops set finished_at = now() - interval '25 hours' where id = '${part}'`);
+  const due = async () => (await must(admin.rpc("payouts_due"))).due.find(({ name }) => name === "Delivery Shop");
+
+  const whole = await delivered();
+  assert.equal(await due(), undefined, "not before 24 hours");
+  const back = await sent();
+  await must(seller.rpc("report_refused", { target: back.part }));
+  const open = await delivered();
+  await must(report(open));
+  const unproven = await sent();
+  await must(seller.rpc("report_no_code", { target: unproven.part, photo, rider: "Kojo Mensah", phone: "233241234567" }));
+  const refunded = await delivered();
+  await must(report(refunded));
+  await must(admin.rpc("decide_problem", { target: refunded.part, new_decision: "refund_all", note: "" }));
+  for (const { part } of [whole, back, open, unproven, refunded]) age(part);
+
+  // 100 less 8% plus 20 for delivery, and 20 for the package that came back.
+  const found = await due();
+  assert.equal(found.amount, 132);
+  assert.deepEqual(found.orders.map(({ id }) => id).sort(), [whole.part, back.part].sort());
+  assert.equal(found.account, null);
+  const parts = found.orders.map(({ id }) => id);
+  const pay = (person, over = {}) => person.rpc("record_payout", { parts, expected: 132, sent_to: "233241111111", ...over });
+  await refused(pay(admin), /account_changed/);
+  const shop = sql("select id from public.shops where slug = 'delivery-shop'");
+  sql(`insert into private.payout_accounts (shop_id, network, number, holder, active_from, name_checked_at) values ('${shop}', 'MTN', '233241111111', 'Ama Owusu', now(), now());
+    insert into private.id_checks (shop_id, card_name, card_number, status) values ('${shop}', 'Ama Owusu', 'GHA-123456789-1', 'approved')`);
+  assert.equal((await due()).account.number, "233241111111");
+  await refused(pay(seller), /not_admin/);
+  await refused(pay(visitor), /permission denied/);
+  await refused(pay(admin, { sent_to: "233242222222" }), /account_changed/);
+  await refused(pay(admin, { expected: 131 }), /amount_changed/);
+  await refused(pay(admin, { parts: [...parts, open.part] }), /amount_changed/);
+  const answers = await Promise.all([pay(admin), pay(admin), pay(admin)]);
+  assert.equal(answers.filter(({ error }) => !error).length, 1, "paid once, however many taps");
+  assert.equal(await due(), undefined);
+  const earned = await must(seller.rpc("my_earnings"));
+  assert.equal(earned.ready, 0);
+  assert.equal(earned.paid[0].amount, 132);
 });

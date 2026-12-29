@@ -8,7 +8,6 @@ import { readablePhone } from "@/lib/phone";
 import { ask, database, explain } from "@/lib/seller/database";
 import { ErrorLine, Field, input } from "./fields";
 import { Loading, LoadFailed } from "./states";
-import { useAccount } from "./use-account";
 
 type Problem = {
   id: string;
@@ -63,35 +62,23 @@ const quiet = "h-11 cursor-pointer font-medium underline underline-offset-4 disa
 
 /** Where the admin settles reports, unproven deliveries and refunds that did not go through. */
 export function ProblemDesk() {
-  const account = useAccount();
   const [list, setList] = useState<Problem[]>();
   const [error, setError] = useState("");
-  const id = account?.id;
 
   const load = useCallback(async () => {
-    if (!id) return;
     try {
       setList((await ask(database.rpc("problem_list"))) as Problem[]);
       setError("");
     } catch (problem) {
-      setError(problem && typeof problem === "object" && "message" in problem && problem.message === "not_admin" ? "This page is only for Beavance." : explain(problem));
+      setError(explain(problem));
     }
-  }, [id]);
+  }, []);
 
   useEffect(() => {
     // Sends any refund that was decided but never left.
     nudgeRefunds().then(load);
   }, [load]);
 
-  if (account === null) {
-    return (
-      <div className="py-24 text-center">
-        <Link href="/admin" className="button">
-          Sign in first
-        </Link>
-      </div>
-    );
-  }
   if (!list) return error ? <LoadFailed message={error} onRetry={load} /> : <Loading />;
 
   const open = list.filter((row) => row.open);
@@ -146,7 +133,9 @@ function Row({ row, onChanged }: { row: Problem; onChanged: () => Promise<void> 
 
   const undecided = !row.decision && (row.problem || row.stage === "no_code");
   const total = row.items_total + row.delivery_fee;
-  const choices: [Decision, string][] = [
+  // Before the package is handed over there is only one way to end it. Until then it stays here.
+  const underway = row.stage === "packing" || row.stage === "sent";
+  const choices: [Decision, string][] = underway ? [["refund_all", `Cancel and refund ${formatCedi(total)}`]] : [
     ["refund_all", `Refund ${formatCedi(total)}`],
     ...(row.delivery_fee > 0 ? ([["refund_items", `Refund the items only, ${formatCedi(row.items_total)}`]] as [Decision, string][]) : []),
     ["no_refund", row.stage === "no_code" ? "No refund, it was delivered" : "No refund"],

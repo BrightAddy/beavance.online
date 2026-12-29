@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Icon } from "@/components/icons";
 import { Photo } from "@/components/photo";
 import { formatCedi } from "@/lib/catalogue";
-import { ask, database, explain, type SellerItem, type SellerStore } from "@/lib/seller/database";
+import { ask, database, explain, readOrders, type SellerItem, type SellerStore } from "@/lib/seller/database";
 import { CopyLink } from "./copy-link";
 import { ErrorLine } from "./fields";
 import { useSeller } from "./seller-context";
@@ -15,6 +15,15 @@ export const left = (item: SellerItem) => item.item_stock.reduce((sum, { quantit
 export function Dashboard() {
   const { store, items, setItems } = useSeller();
   const [error, setError] = useState("");
+  /** Paid orders the seller still has to pack. */
+  const [waiting, setWaiting] = useState(0);
+
+  useEffect(() => {
+    const count = () => readOrders().then((orders) => setWaiting(orders.filter(({ stage }) => stage === "packing").length), () => {});
+    count();
+    const timer = setInterval(() => !document.hidden && count(), 30_000);
+    return () => clearInterval(timer);
+  }, []);
 
   async function toggle(item: SellerItem) {
     const hidden = !item.hidden;
@@ -49,6 +58,13 @@ export function Dashboard() {
           <span className="mt-1 block text-muted">Shoppers cannot buy from you until you say where you deliver.</span>
         </Link>
       )}
+
+      <Link href="/sell/orders" className="mt-3 flex items-center gap-3 rounded-lg border border-line p-4 hover:border-ink">
+        <Icon name="orders" />
+        <span className="flex-1 text-lg font-semibold">Orders</span>
+        {waiting > 0 && <span className="rounded-full bg-live px-3 py-1 text-sm font-bold text-white">{waiting} to pack</span>}
+        <Icon name="right" className="size-5" />
+      </Link>
 
       <div className="mt-5 grid grid-cols-2 gap-3">
         <Link href="/sell/item" className="button h-14 px-4 text-lg">

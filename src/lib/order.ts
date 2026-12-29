@@ -1,3 +1,9 @@
+/** How far one store's part of an order has come. The database sets these. */
+export type Stage = "packing" | "sent" | "delivered" | "no_code" | "refused";
+
+/** What happened when someone typed a delivery code. */
+export type CodeAnswer = { result: "delivered" | "locked" } | { result: "wrong"; left: number };
+
 /** An order as the shopper sees it. */
 export type Order = {
   reference: string;
@@ -12,9 +18,15 @@ export type Order = {
   seconds_left: number;
   pay_url: string | null;
   shops: {
+    id: string;
     name: string;
     area: string;
     delivery_fee: number;
+    stage: Stage;
+    /** Too many wrong codes were typed, so the shopper has to make a new one. */
+    locked: boolean;
+    /** Only while the package is on its way. */
+    code: string | null;
     items: { id: string | null; name: string; photo: string; option: string; price: number; quantity: number }[];
   }[];
 };
@@ -26,7 +38,7 @@ export type OrderAnswer = { order: Order; payment: "none" | "trying" | "failed" 
 export type OrderSummary = Pick<Order, "reference" | "status" | "cancelled" | "total"> & {
   token: string;
   created_at: string;
-  shops: string[];
+  shops: { name: string; stage: Stage }[];
   items: { name: string; photo: string; quantity: number }[];
 };
 

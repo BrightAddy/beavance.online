@@ -8,18 +8,28 @@ import { useAccount } from "@/components/desk/use-account";
 import { Icon } from "@/components/icons";
 import { Photo } from "@/components/photo";
 import { formatCedi } from "@/lib/catalogue";
-import { savedOrders, type OrderSummary } from "@/lib/order";
+import { savedOrders, type OrderSummary, type Stage } from "@/lib/order";
 import { readablePhone } from "@/lib/phone";
 import { ask, database, explain } from "@/lib/seller/database";
 
 const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Accra" });
 
-const finished = ({ status }: OrderSummary) => status === "expired" || status === "refunded";
+const over = ({ status, shops }: OrderSummary) =>
+  status === "expired" || status === "refunded" || (status === "paid" && shops.every(({ stage }) => stage === "delivered" || stage === "refused"));
 
-const label = ({ status, cancelled }: OrderSummary) =>
+/** Where a paid order is. With several stores, the one with the most left to do counts. */
+function progress(shops: OrderSummary["shops"]) {
+  const at = (...stages: Stage[]) => shops.some(({ stage }) => stages.includes(stage));
+  if (at("packing")) return at("sent", "delivered") ? "Partly on its way" : "Paid, being packed";
+  if (at("sent")) return "On its way";
+  if (at("no_code")) return "Waiting for a delivery check";
+  return at("refused") ? "Not handed over" : "Delivered";
+}
+
+const label = ({ status, cancelled, shops }: OrderSummary) =>
   ({
     held: "Not paid yet",
-    paid: "Paid",
+    paid: progress(shops),
     expired: cancelled ? "Cancelled" : "Not paid in time",
     refund_due: "Refund on its way",
     refunded: "Refunded",
@@ -60,8 +70,8 @@ export function OrdersView() {
         </div>
       ) : (
         <>
-          <OrderList title="Ongoing" orders={orders.filter((order) => !finished(order))} />
-          <OrderList title="Past" orders={orders.filter(finished)} />
+          <OrderList title="Ongoing" orders={orders.filter((order) => !over(order))} />
+          <OrderList title="Past" orders={orders.filter(over)} />
           <Link href="/shop" className="button mt-8 h-13 px-8">
             Continue shopping
           </Link>
@@ -109,7 +119,7 @@ function OrderList({ title, orders }: { title: string; orders: OrderSummary[] })
                     {rest.length > 0 && ` and ${rest.length} more`}
                   </span>
                   <span className="mt-1 block truncate text-sm text-muted">
-                    {day.format(new Date(order.created_at))}, {order.shops.join(" and ")}
+                    {day.format(new Date(order.created_at))}, {order.shops.map(({ name }) => name).join(" and ")}
                   </span>
                 </span>
                 <span className="font-semibold">{formatCedi(order.total)}</span>

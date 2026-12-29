@@ -3,6 +3,7 @@ import type { Category, DeliveryArea } from "@/lib/catalogue";
 import type { PageColumns } from "@/lib/pages";
 import { databaseKey, databaseUrl } from "@/lib/database";
 import { sellerWidths } from "@/lib/photos";
+import type { Stage } from "@/lib/order";
 import { shrinkPhoto } from "./shrink-photo";
 
 /** Only the seller and admin pages load this. They are not shown at all without a database. */
@@ -42,6 +43,28 @@ export type SellerItem = {
   item_stock: SellerStock[];
 };
 
+/** One paid order, as the seller sees it. The code is never part of it. */
+export type SellerOrder = {
+  id: string;
+  reference: string;
+  test: boolean;
+  paid_at: string;
+  stage: Stage;
+  buyer: string;
+  phone: string;
+  address: string;
+  area: string;
+  items_total: number;
+  delivery_fee: number;
+  commission: number;
+  locked: boolean;
+  /** Only while the package is on its way. */
+  rider_token: string | null;
+  items: { name: string; photo: string; option: string; price: number; quantity: number }[];
+};
+
+export const readOrders = async () => (await ask(database.rpc("seller_orders"))) as SellerOrder[];
+
 /** Something the person can read and act on. */
 export class Problem extends Error {}
 
@@ -51,6 +74,8 @@ const messages: [RegExp, string][] = [
   [/shops_slug_check/, "Use small letters, numbers and dashes in your store link."],
   [/same_area/, "You have the same area twice. Remove one of them."],
   [/shop_delivery_area_check/, "Give each area a name with at least 2 letters."],
+  [/already_sent|not_on_the_way|no_order/, "This order has changed since you opened it. Look at it again."],
+  [/no_photo/, "The photo did not arrive. Add it again."],
   [/none_left/, "There are none left to mark as sold."],
   [/too_many_items/, "Your store is full at 200 items. Delete some you no longer sell."],
   [/not_signed_in|JWT/, "You have been signed out. Sign in again."],
@@ -99,6 +124,16 @@ export async function uploadPhoto(owner: string, file: File) {
       ask(database.storage.from("photos").upload(`${name}-${width}.jpg`, blob, { contentType: "image/jpeg", cacheControl: "31536000" })),
     ),
   );
+  return name;
+}
+
+/** Saves a photo of a package. Only the seller and Beavance can open it. */
+export async function uploadProof(owner: string, file: File) {
+  const sizes = await shrinkPhoto(file).catch(() => {
+    throw new Problem("That photo could not be opened. Try another one.");
+  });
+  const name = `${owner}/${crypto.randomUUID()}.jpg`;
+  await ask(database.storage.from("proof").upload(name, sizes[sizes.length - 1].blob, { contentType: "image/jpeg" }));
   return name;
 }
 

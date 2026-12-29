@@ -66,6 +66,16 @@ To turn it on, set these in Netlify as secrets, then deploy again:
 
 Orders paid with test money are marked `test` in the `orders` table. Delete them before launch.
 
+## Delivery
+
+Each store's part of an order has its own 4-digit code and its own rider link.
+
+1. The seller packs at `/sell/orders` and takes a photo. The order is then on its way, the shopper sees the code, and the seller gets a private link (`/rider/<token>`) to send to the rider.
+2. At the door the shopper checks the package and gives the code. The rider or seller types it, which ends the delivery and the link. Five wrong codes lock it until the shopper makes a new one.
+3. Without a code, the seller either reports that the shopper refused, or that it was handed over anyway, with a photo and the rider's name and number.
+
+The seller never sees the code. Package photos are in the private `proof` store, open only to the seller and the admin.
+
 ## Not built yet
 
-Order pages for sellers, delivery codes, rider links, seller payouts and refunds for problems. Beavance keeps 8% of the items in each sale, not of the delivery fee (`src/lib/seller/commission.ts`).
+Seller payouts, refunds after a refused or disputed delivery, and a page to settle disputes. Beavance keeps 8% of the items in each sale, not of the delivery fee (`src/lib/seller/commission.ts`).

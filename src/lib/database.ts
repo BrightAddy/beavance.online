@@ -11,3 +11,16 @@ export async function readRows<Row>(path: string, init?: RequestInit): Promise<R
   if (!response.ok) throw new Error(`The database answered ${response.status} for ${path}`);
   return response.json();
 }
+
+/** Runs a database function that needs no account, such as those a private link gives access to. */
+export async function runPublic<Result>(name: string, values: object): Promise<Result> {
+  const response = await fetch(`${databaseUrl}/rest/v1/rpc/${name}`, {
+    method: "POST",
+    headers: { apikey: databaseKey, "Content-Type": "application/json" },
+    body: JSON.stringify(values),
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error(`The database answered ${response.status} for ${name}`);
+  const text = await response.text();
+  return (text ? JSON.parse(text) : null) as Result;
+}

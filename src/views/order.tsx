@@ -9,12 +9,15 @@ import { Loading, LoadFailed } from "@/components/desk/states";
 import { Photo } from "@/components/photo";
 import { Price } from "@/components/price";
 import { useShop } from "@/components/shop-context";
+import { StoreDelivery } from "@/components/store-delivery";
 import { TestNotice } from "@/components/test-notice";
 import { formatCedi } from "@/lib/catalogue";
 import { rememberUnpaidOrder, saveOrder, unpaidOrder, type OrderAnswer } from "@/lib/order";
 
 /** How often to ask whether the money has arrived, in milliseconds. */
 const interval = 5_000;
+/** How often to look for news of the delivery. */
+const deliveryInterval = 15_000;
 
 export function OrderView({ token }: { token: string }) {
   const router = useRouter();
@@ -44,13 +47,14 @@ export function OrderView({ token }: { token: string }) {
   const order = answer?.order;
   const status = order?.status;
   const waiting = status === "held";
+  const coming = status === "paid" && order?.shops.some(({ stage }) => stage === "packing" || stage === "sent");
 
   // Mobile money can take a minute to go through, so keep looking while the items are held.
   useEffect(() => {
-    if (!waiting) return;
-    const timer = setInterval(() => !document.hidden && load(), interval);
+    if (!waiting && !coming) return;
+    const timer = setInterval(() => !document.hidden && load(), waiting ? interval : deliveryInterval);
     return () => clearInterval(timer);
-  }, [waiting, load]);
+  }, [waiting, coming, load]);
 
   useEffect(() => {
     if (!order || !cartReady || order.status === "held" || unpaidOrder() !== token) return;
@@ -96,7 +100,9 @@ export function OrderView({ token }: { token: string }) {
         : answer.payment === "trying"
           ? ["Waiting for your payment", "Approve it on your phone. This page changes by itself when the money arrives."]
           : ["Your order is not paid yet", minutes > 0 ? `We are keeping your items for ${minutes} more minute${minutes === 1 ? "" : "s"}.` : "Your items are about to go back on sale."],
-    paid: ["Thank you, your order is paid", "You can come back to it any time under Orders."],
+    paid: coming
+      ? ["Thank you, your order is paid", "Follow it here. You can come back any time under Orders."]
+      : ["Your order", "Nothing more is on its way."],
     expired: [
       order.cancelled ? "This order was cancelled" : "This order ran out of time",
       "The items are back on sale. If you did pay, open this page again in a few minutes.",
@@ -153,18 +159,10 @@ export function OrderView({ token }: { token: string }) {
         </Link>
       )}
 
-      <dl className="mt-8 grid gap-x-6 gap-y-2 border-t border-line pt-5 sm:grid-cols-[auto_1fr]">
-        <dt className="text-muted">Order number</dt>
-        <dd className="font-medium">{order.reference}</dd>
-        <dt className="text-muted">Deliver to</dt>
-        <dd className="font-medium">
-          {order.name}, {order.address}
-        </dd>
-      </dl>
-
       {order.shops.map((shop) => (
-        <section key={shop.name} className="mt-6 border-t border-line pt-5">
+        <section key={shop.id} className="mt-6 border-t border-line pt-5">
           <h2 className="text-xl font-semibold">{shop.name}</h2>
+          {order.status === "paid" && <StoreDelivery token={token} shop={shop} onChanged={load} />}
           <ul className="mt-3 space-y-3">
             {shop.items.map((item) => (
               <li key={`${item.id}${item.name}${item.option}`} className="flex items-center gap-3">
@@ -192,6 +190,14 @@ export function OrderView({ token }: { token: string }) {
         Total
         <Price amount={order.total} className="text-2xl" />
       </p>
+      <dl className="mt-6 grid gap-x-6 gap-y-2 border-t border-line pt-5 sm:grid-cols-[auto_1fr]">
+        <dt className="text-muted">Order number</dt>
+        <dd className="font-medium">{order.reference}</dd>
+        <dt className="text-muted">Deliver to</dt>
+        <dd className="font-medium">
+          {order.name}, {order.address}
+        </dd>
+      </dl>
     </main>
   );
 }

@@ -202,7 +202,7 @@ test("shoppers find their orders by private link, or by signing in with their nu
   assert.deepEqual(await list(seller, []), [mine.token]);
   assert.deepEqual(await list(seller, [other.token]), [other.token, mine.token]);
   const [seen] = await must(visitor.rpc("my_orders", { tokens: [mine.token] }));
-  assert.deepEqual(seen.shops, ["Checkout Shop"]);
+  assert.deepEqual(seen.shops, [{ name: "Checkout Shop", stage: "packing" }]);
   assert.equal(seen.items[0].name, "Dress");
   assert.equal("name" in seen || "address" in seen, false);
   await refused(visitor.rpc("my_orders", { tokens: Array.from({ length: 51 }, () => crypto.randomUUID()) }), /too_many_orders/);

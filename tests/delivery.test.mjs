@@ -30,6 +30,7 @@ async function join(phone, name, slug) {
   const person = connect();
   await must(person.auth.signInWithOtp({ phone }));
   const { user } = await must(person.auth.verifyOtp({ phone, token: "123456", type: "sms" }));
+  await must(person.rpc("set_pin", { new_pin: "482915" }));
   await must(
     person.rpc("open_shop", {
       seller_name: "Test Seller", shop_name: name, shop_slug: slug, shop_category: "Fashion", shop_area: "Osu",

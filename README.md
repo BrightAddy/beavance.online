@@ -76,6 +76,14 @@ Each store's part of an order has its own 4-digit code and its own rider link.
 
 The seller never sees the code. Package photos are in the private `proof` store, open only to the seller and the admin.
 
+## Keeping sellers' money safe
+
+- Sellers and the admin give a 6-number PIN once on every new sign-in. `private.my_shop()` and `private.is_admin()` refuse without it, so any new seller or admin function must use them.
+- Pay sellers only through `private.payout_account(shop)`, read at the moment of paying. It gives no row until the admin has approved both the Ghana Card and the name on the number. A changed number starts after 24 hours.
+- The alert about a changed number shows in the seller's store at once. It is also texted once texts are set up.
+- Card photos are in the private `ids` bucket. Only the admin can open them, and they are deleted when the admin answers.
+- Before real sellers send cards: register with the Data Protection Commission, then remove the "Testing only" notice in `src/components/desk/payout.tsx`.
+
 ## Not built yet
 
 Seller payouts, refunds after a refused or disputed delivery, and a page to settle disputes. Beavance keeps 8% of the items in each sale, not of the delivery fee (`src/lib/seller/commission.ts`).

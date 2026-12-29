@@ -13,6 +13,16 @@ export async function shrinkPhoto(file: File): Promise<{ width: number; blob: Bl
   }
 }
 
+/** One readable copy of a photo, for checking a document. */
+export async function shrinkDocument(file: File) {
+  const image = await createImageBitmap(file);
+  try {
+    return await draw(image, 1400);
+  } finally {
+    image.close();
+  }
+}
+
 function draw(image: ImageBitmap, width: number) {
   // Never larger than the original, and never taller than twice the width.
   const scale = Math.min(1, width / image.width, (width * 2) / image.height);

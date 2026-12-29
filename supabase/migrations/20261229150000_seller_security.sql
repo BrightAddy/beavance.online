@@ -169,8 +169,7 @@ language sql stable security definer set search_path = '' as $$
     and (select count(*) from storage.objects where bucket_id = 'photos' and owner_id = auth.uid()::text) < 1200;
 $$;
 
-drop policy "Sellers remove their own photos" on storage.objects;
-create policy "Sellers remove their own photos" on storage.objects for delete to authenticated
+alter policy "Sellers remove their own photos" on storage.objects
   using (bucket_id = 'photos' and (storage.foldername(name))[1] = (select auth.uid())::text and (select private.is_unlocked()));
 
 -- Texts ------------------------------------------------------------------------------------

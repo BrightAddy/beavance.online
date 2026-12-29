@@ -57,6 +57,8 @@ Shoppers pay on Paystack's own page. Only test keys work for now: a live key doe
 2. The shopper pays and comes back to `/order/<token>`. Paystack also calls `/api/paystack`, in case they close the page.
 3. Both ask Paystack itself whether the money arrived before the order counts as paid. Money that arrives after the items are gone is sent back.
 
+Shoppers find their orders again at `/orders`. It lists the orders made in that browser, and after signing in with a code to their phone, every order made with that number.
+
 To turn it on, set these in Netlify as secrets, then deploy again:
 
 - `CHECKOUT_KEY`: a long random text. Put its fingerprint in the database: `insert into private.checkout_key values (encode(sha256('the text'), 'hex'));`

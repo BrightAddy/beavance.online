@@ -23,6 +23,11 @@ export function SiteFooter() {
           <Link href="/stores" className="block py-1.5 text-white/75 hover:text-white">
             All stores
           </Link>
+          {sellingOpen && (
+            <Link href="/orders" className="block py-1.5 text-white/75 hover:text-white">
+              My orders
+            </Link>
+          )}
           {!sellingOpen && (
             <Link href="/#lives" className="block py-1.5 text-white/75 hover:text-white">
               Shop the lives

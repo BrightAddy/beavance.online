@@ -11,7 +11,7 @@ import { Price } from "@/components/price";
 import { useShop } from "@/components/shop-context";
 import { TestNotice } from "@/components/test-notice";
 import { formatCedi } from "@/lib/catalogue";
-import { rememberUnpaidOrder, unpaidOrder, type OrderAnswer } from "@/lib/order";
+import { rememberUnpaidOrder, saveOrder, unpaidOrder, type OrderAnswer } from "@/lib/order";
 
 /** How often to ask whether the money has arrived, in milliseconds. */
 const interval = 5_000;
@@ -30,6 +30,7 @@ export function OrderView({ token }: { token: string }) {
       const body = await response.json();
       if (!response.ok) throw new Error(body.error);
       setAnswer(body);
+      saveOrder(token);
       setError("");
     } catch (problem) {
       setError(problem instanceof Error && /not found/.test(problem.message) ? problem.message : "This did not load. Check your connection.");
@@ -95,7 +96,7 @@ export function OrderView({ token }: { token: string }) {
         : answer.payment === "trying"
           ? ["Waiting for your payment", "Approve it on your phone. This page changes by itself when the money arrives."]
           : ["Your order is not paid yet", minutes > 0 ? `We are keeping your items for ${minutes} more minute${minutes === 1 ? "" : "s"}.` : "Your items are about to go back on sale."],
-    paid: ["Thank you, your order is paid", "Save the link to this page. It is your proof of the order."],
+    paid: ["Thank you, your order is paid", "You can come back to it any time under Orders."],
     expired: [
       order.cancelled ? "This order was cancelled" : "This order ran out of time",
       "The items are back on sale. If you did pay, open this page again in a few minutes.",
@@ -134,6 +135,16 @@ export function OrderView({ token }: { token: string }) {
           >
             Cancel order
           </button>
+        </div>
+      )}
+      {!waiting && order.status !== "expired" && (
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <Link href="/shop" className="button h-13 px-8">
+            Continue shopping
+          </Link>
+          <Link href="/orders" className="flex h-13 items-center rounded-full border border-line px-6 font-semibold hover:border-ink">
+            See my orders
+          </Link>
         </div>
       )}
       {order.status === "expired" && (

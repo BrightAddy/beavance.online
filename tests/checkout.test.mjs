@@ -190,3 +190,20 @@ test("one person cannot hold everything", async () => {
   for (let turn = 0; turn < 3; turn++) await must(start(one(), { buyer }));
   await refused(start(one(), { buyer }), /too_many_holds/);
 });
+
+test("shoppers find their orders by private link, or by signing in with their number", async () => {
+  sql(`update public.orders set buyer_phone = '233240000000'; update public.item_stock set quantity = 9`);
+  const mine = await must(start(one(), { buyer: { name: "Yaw Boateng", phone: "233200000003", email: "", address: "Near the Osu post office" } }));
+  const other = await must(start(one()));
+  const list = async (person, tokens) => (await must(person.rpc("my_orders", { tokens }))).map(({ token }) => token);
+  assert.deepEqual(await list(visitor, []), []);
+  assert.deepEqual(await list(visitor, null), []);
+  assert.deepEqual(await list(visitor, [other.token, crypto.randomUUID()]), [other.token]);
+  assert.deepEqual(await list(seller, []), [mine.token]);
+  assert.deepEqual(await list(seller, [other.token]), [other.token, mine.token]);
+  const [seen] = await must(visitor.rpc("my_orders", { tokens: [mine.token] }));
+  assert.deepEqual(seen.shops, ["Checkout Shop"]);
+  assert.equal(seen.items[0].name, "Dress");
+  assert.equal("name" in seen || "address" in seen, false);
+  await refused(visitor.rpc("my_orders", { tokens: Array.from({ length: 51 }, () => crypto.randomUUID()) }), /too_many_orders/);
+});

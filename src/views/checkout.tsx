@@ -13,7 +13,7 @@ import { TestNotice } from "@/components/test-notice";
 import { UnpaidOrder } from "@/components/unpaid-order";
 import { cartItems, cartTotal, chosenItems, lineKey } from "@/lib/cart";
 import { formatCedi } from "@/lib/catalogue";
-import { rememberUnpaidOrder, unpaidOrder } from "@/lib/order";
+import { rememberUnpaidOrder, saveOrder, unpaidOrder } from "@/lib/order";
 import { ghanaPhone } from "@/lib/phone";
 
 const fee = (amount: number) => (amount === 0 ? "Free" : formatCedi(amount));
@@ -67,6 +67,7 @@ export function CheckoutView() {
       const answer = await response.json();
       if (response.ok) {
         rememberUnpaidOrder(answer.token);
+        saveOrder(answer.token);
         window.location.assign(answer.url);
         return;
       }

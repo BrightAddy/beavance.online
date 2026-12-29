@@ -51,6 +51,11 @@ export function SiteHeader() {
           <Link href={sellHref} className="ml-auto flex h-11 items-center px-3 font-medium underline-offset-4 hover:underline lg:ml-2">
             Sell
           </Link>
+          {sellingOpen && (
+            <Link href="/orders" className="hidden h-11 items-center px-3 font-medium underline-offset-4 hover:underline lg:flex">
+              Orders
+            </Link>
+          )}
           <Link
             href="/cart"
             aria-label={`Cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}`}

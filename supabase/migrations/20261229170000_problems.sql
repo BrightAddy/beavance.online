@@ -214,7 +214,7 @@ begin
     -- Nothing more can happen to a package whose money went back, and a handover the admin accepts counts as delivered.
     stage = case
       when stage in ('packing', 'sent') then 'cancelled'
-      when stage = 'no_code' and new_decision = 'no_refund' then 'delivered'
+      when stage = 'no_code' then case when new_decision = 'no_refund' then 'delivered'::public.delivery_stage else 'cancelled' end
       else stage
     end,
     finished_at = case when stage in ('packing', 'sent') then now() else finished_at end

@@ -297,6 +297,11 @@ test("without a code: the shopper can confirm, or the admin accepts the proof", 
   await must(admin.rpc("decide_problem", { target: two.part, new_decision: "no_refund", note: "" }));
   assert.equal((await read(two.token)).stage, "delivered");
   assert.equal(refunds(two.part), "");
+
+  const three = await handed();
+  await must(admin.rpc("decide_problem", { target: three.part, new_decision: "refund_all", note: "" }));
+  assert.equal((await read(three.token)).stage, "cancelled");
+  assert.equal(refunds(three.part), "120.00 due");
 });
 
 test("a blocked number cannot order", async () => {

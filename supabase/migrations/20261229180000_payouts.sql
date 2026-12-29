@@ -23,7 +23,7 @@ create index on public.order_shops (payout_id);
 create function private.seller_share(part public.order_shops) returns numeric
 language sql immutable set search_path = '' as $$
   select case
-    when part.stage = 'cancelled' or part.decision = 'refund_all' then 0
+    when part.decision = 'refund_all' then 0
     -- The trip was made, so the delivery fee stays with the seller.
     when part.stage = 'refused' or part.decision = 'refund_items' then part.delivery_fee
     else part.items_total - part.commission + part.delivery_fee

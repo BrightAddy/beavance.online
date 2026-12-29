@@ -3,7 +3,7 @@ import type { Category } from "@/lib/catalogue";
 import type { PageColumns } from "@/lib/pages";
 import { databaseKey, databaseUrl } from "@/lib/database";
 import { sellerWidths } from "@/lib/photos";
-import { shrinkPhoto } from "./shrink-photo";
+import { shrinkDocument, shrinkPhoto } from "./shrink-photo";
 
 /** Only the seller and admin pages load this. They are not shown at all without a database. */
 export const database = createClient(databaseUrl ?? "http://localhost", databaseKey);
@@ -50,6 +50,17 @@ const messages: [RegExp, string][] = [
   [/shops_slug_check/, "Use small letters, numbers and dashes in your store link."],
   [/none_left/, "There are none left to mark as sold."],
   [/too_many_items/, "Your store is full at 200 items. Delete some you no longer sell."],
+  [/pin_needed/, "Your PIN is needed again. Reload this page."],
+  [/code_needed/, "Your code is too old. Ask for a new one."],
+  [/bad_pin/, "Your PIN must be 6 numbers."],
+  [/weak_pin/, "That PIN is too easy to guess. Try another one."],
+  [/pin_exists/, "You already have a PIN. Reload this page."],
+  [/name_differs/, "The name on your Ghana Card and on your mobile money must be the same."],
+  [/account_changed/, "The seller has changed this since you opened it. Reload this page."],
+  [/id_sent/, "You have already sent your card."],
+  [/id_checks_card_number/, "Check your card number. It should look like GHA-123456789-0."],
+  [/payout_accounts_number/, "Check the mobile money number."],
+  [/(card_name|holder)_check/, "Write the full name."],
   [/not_signed_in|JWT/, "You have been signed out. Sign in again."],
   [/Ghana/, "Use a Ghana phone number."],
   [/not set up/, "Sign-in codes are not switched on yet."],
@@ -97,6 +108,40 @@ export async function uploadPhoto(owner: string, file: File) {
     ),
   );
   return name;
+}
+
+export type PayoutAccount = { id: string; network: string; number: string; holder: string; checked: boolean };
+
+export type Payout = {
+  /** The one in use now. */
+  account: PayoutAccount | null;
+  /** A change that has not started yet. */
+  waiting: (PayoutAccount & { active_from: string }) | null;
+  card: { name: string; number: string; status: "waiting" | "approved" | "refused"; note: string | null; photo: string | null } | null;
+};
+
+/** What the database says about a PIN someone typed. */
+export type PinAnswer = "ok" | "wrong" | "locked";
+
+export function checkPin(answer: PinAnswer) {
+  if (answer === "wrong") throw new Problem("That PIN is wrong.");
+  if (answer === "locked") throw new Problem("Too many wrong tries. Wait an hour, then try again.");
+}
+
+/** Saves a photo of a Ghana Card where only the admin can open it, and gives back its name. */
+export async function uploadCard(owner: string, file: File) {
+  const blob = await shrinkDocument(file).catch(() => {
+    throw new Problem("That photo could not be opened. Try another one.");
+  });
+  const name = `${owner}/${crypto.randomUUID()}.jpg`;
+  await ask(database.storage.from("ids").upload(name, blob, { contentType: "image/jpeg" }));
+  return name;
+}
+
+/** Deletes every card photo a seller sent. */
+export async function removeCards(owner: string) {
+  const files = await ask(database.storage.from("ids").list(owner));
+  if (files?.length) await ask(database.storage.from("ids").remove(files.map(({ name }) => `${owner}/${name}`)));
 }
 
 /** Clears photos nothing uses any more. A failure only leaves a spare file behind. */

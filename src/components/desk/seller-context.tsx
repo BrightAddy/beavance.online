@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { ask, database, explain, readItems, type SellerItem, type SellerStore } from "@/lib/seller/database";
+import { PinGate } from "./pin";
 import { Loading, LoadFailed } from "./states";
 import { StoreForm } from "./store-form";
 import { useAccount } from "./use-account";
@@ -45,8 +46,15 @@ export function SellerGate({ children }: { children: React.ReactNode }) {
   if (account === null) return <Welcome />;
   if (error && !store) return <LoadFailed message={error} onRetry={reload} />;
   if (!account || store === undefined) return <Loading />;
-  if (store === null) return <StoreForm onSaved={reload} />;
-  return <SellerContext value={{ store, items, setItems, reload }}>{children}</SellerContext>;
+  return (
+    <PinGate key={account.id}>
+      {store === null ? (
+        <StoreForm onSaved={reload} />
+      ) : (
+        <SellerContext value={{ store, items, setItems, reload }}>{children}</SellerContext>
+      )}
+    </PinGate>
+  );
 }
 
 export function useSeller() {

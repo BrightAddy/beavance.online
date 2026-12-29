@@ -8,6 +8,7 @@ import { formatCedi } from "@/lib/catalogue";
 import { ask, database, explain, type SellerItem, type SellerStore } from "@/lib/seller/database";
 import { CopyLink } from "./copy-link";
 import { ErrorLine } from "./fields";
+import { PayoutNotice } from "./payout-notice";
 import { useSeller } from "./seller-context";
 
 export const left = (item: SellerItem) => item.item_stock.reduce((sum, { quantity }) => sum + quantity, 0);
@@ -33,11 +34,17 @@ export function Dashboard() {
     <div className="py-6 md:py-10">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <h1 className="heading">{store.name}</h1>
-        <Link href="/sell/store" className="flex h-11 items-center font-medium underline underline-offset-4">
-          Store details
-        </Link>
+        <div className="flex flex-wrap gap-x-5">
+          <Link href="/sell/payout" className="flex h-11 items-center font-medium underline underline-offset-4">
+            Getting paid
+          </Link>
+          <Link href="/sell/store" className="flex h-11 items-center font-medium underline underline-offset-4">
+            Store details
+          </Link>
+        </div>
       </div>
       <Status store={store} empty={items.length === 0} />
+      <PayoutNotice />
 
       <div className="mt-5 grid grid-cols-2 gap-3">
         <Link href="/sell/item" className="button h-14 px-4 text-lg">

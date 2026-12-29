@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ask, database, explain } from "@/lib/seller/database";
-import { ghanaPhone, readablePhone } from "@/lib/seller/phone";
+import { ghanaPhone, readablePhone } from "@/lib/phone";
 import { ErrorLine, Field, input } from "./fields";
 
 /** Signs someone in with a code sent to their phone. A new number gets an account the same way. */

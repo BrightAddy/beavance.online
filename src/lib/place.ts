@@ -3,8 +3,11 @@ import { runPublic } from "./database";
 /** A town or an area of one, from the database's list. */
 export type Place = { id: string; label: string };
 
-/** What delivery costs: a start, an amount for each km, and never more than the most. */
-export type DeliveryRate = { start: number; per_km: number; most: number };
+/**
+ * What delivery costs when a seller has not chosen: a start and an amount for each km, and never more than most,
+ * the price to other regions. Sellers can pick that price themselves, from lowest to highest.
+ */
+export type DeliveryRate = { start: number; per_km: number; most: number; lowest: number; highest: number };
 
 export const findPlaces = (typed: string) => runPublic<Place[]>("find_places", { typed });
 

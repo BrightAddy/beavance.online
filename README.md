@@ -68,9 +68,9 @@ Orders paid with test money are marked `test` in the `orders` table. Delete them
 
 ## Delivery fees
 
-Nobody types in fees for places. A seller picks the area they send from once, the shopper picks theirs at checkout, and the database works out the fee: a starting price, plus an amount per km, up to a most (`private.delivery_fee`). The distance is the straight line plus 30% for the road. One order has one fee per store, however many items.
+Nobody types in fees for places. A seller picks the area they send from once, the shopper picks theirs at checkout, and the database works out the fee: a starting price, plus an amount per km, up to the seller's price for other regions (`private.delivery_fee`). The seller picks that price from a range. The distance is the straight line plus 30% for the road. One order has one fee per store, however many items.
 
-- The usual rate is in `delivery_rate`. The admin changes it at `/admin/delivery`. A seller can set their own at `/sell/delivery`.
+- The usual rate and the range are in `delivery_rate`. The admin changes them at `/admin/delivery`. A seller picks their own prices at `/sell/delivery`.
 - The list of places (`places`) comes from [Overture Maps](https://overturemaps.org), which uses OpenStreetMap. Its licence (ODbL) is why the footer names OpenStreetMap.
 
 ## Delivery

@@ -75,27 +75,34 @@ before(async () => {
 
 const feeTo = async (place) => (await must(visitor.rpc("delivery_fees", { to_place: place, shop_slugs: ["checkout-shop"] })))["checkout-shop"];
 
-after(() => sql("update public.delivery_rate set most = 40"));
+after(() => sql("update public.delivery_rate set most = 80, lowest = 60"));
 
 test("fees come from the distance, and only the seller or the admin changes them", async () => {
-  // From Osu: next door, across Accra, and another region. The usual rate is 10, 2 per km and 40 at most.
+  // From Osu: next door, across Accra, and another region. The usual rate is 20, 1.5 per km and 80 to other regions.
   const [home, near, far] = [await feeTo("osu-accra"), await feeTo("circle-accra"), await feeTo("tamale-northern")];
-  assert.equal(home, 10);
-  assert.ok(near > 10 && near < 25, `Osu to Circle was ${near}`);
-  assert.equal(far, 40);
+  assert.equal(home, 20);
+  assert.ok(near > 20 && near < 35, `Osu to Circle was ${near}`);
+  assert.equal(far, 80);
   assert.equal(await feeTo("nowhere"), undefined);
 
   const rate = (start, km, most) => ({ new_start: start, new_per_km: km, new_most: most });
   await refused(visitor.rpc("save_delivery_rate", rate(1, 1, 1)), /permission denied/);
-  await refused(seller.rpc("save_usual_rate", rate(1, 1, 1)), /not_admin/);
-  await refused(seller.rpc("save_delivery_rate", rate(-1, 1, 1)), /check constraint/);
-  await refused(seller.rpc("save_delivery_rate", rate(1, null, 1)), /whole_rate/);
-  await must(seller.rpc("save_delivery_rate", rate(5, 1, 20)));
-  assert.equal(await feeTo("tamale-northern"), 20);
+  await refused(seller.rpc("save_usual_rate", { ...rate(1, 1, 60), new_lowest: 60, new_highest: 120 }), /not_admin/);
+  await refused(seller.rpc("save_delivery_rate", rate(-1, 1, 60)), /check constraint/);
+  await refused(seller.rpc("save_delivery_rate", rate(1, null, 60)), /nearby_rate/);
+  for (const price of [59, 121]) await refused(seller.rpc("save_delivery_rate", rate(null, null, price)), /out_of_range/);
+  // Their own price for other regions, with nearby fees left as they are.
+  await must(seller.rpc("save_delivery_rate", rate(null, null, 100)));
+  assert.deepEqual([await feeTo("tamale-northern"), await feeTo("osu-accra")], [100, 20]);
+  sql("update public.delivery_rate set highest = 90");
+  assert.equal(await feeTo("tamale-northern"), 90);
+  sql("update public.delivery_rate set highest = 120");
+  await must(seller.rpc("save_delivery_rate", rate(0, 0, 60)));
+  assert.equal(await feeTo("tamale-northern"), 0);
 
   // Back to the usual rate, which follows the admin's changes.
   await must(seller.rpc("save_delivery_rate", rate(null, null, null)));
-  sql("update public.delivery_rate set most = 20");
+  sql("update public.delivery_rate set lowest = 20, most = 20");
   assert.equal(await feeTo("tamale-northern"), 20);
 });
 

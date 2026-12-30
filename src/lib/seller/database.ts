@@ -25,7 +25,7 @@ export type SellerStore = {
   created_at: string;
   /** Where they send from. Stores opened before the list of places may not have one. */
   place: string | null;
-  /** Their own delivery rate. All empty for the usual one. */
+  /** Their own delivery prices. Empty ones follow the usual rate. */
   fee_start: number | null;
   fee_per_km: number | null;
   fee_most: number | null;
@@ -81,6 +81,8 @@ const messages: [RegExp, string][] = [
   [/link_taken|shops_slug/, "That store link is taken. Try another one."],
   [/(tiktok|instagram|facebook)_url/, "Check the name of your TikTok, Instagram or Facebook page."],
   [/shops_slug_check/, "Use small letters, numbers and dashes in your store link."],
+  [/out_of_range/, "The prices to choose from have just changed. Reload this page."],
+  [/most_in_range/, "The usual price must be between the lowest and the highest."],
   [/no_place/, "Pick your area from the list."],
   [/already_sent|not_on_the_way|no_order/, "This order has changed since you opened it. Look at it again."],
   [/amount_changed/, "The amount changed since you opened this page. Load it again before you send any money."],

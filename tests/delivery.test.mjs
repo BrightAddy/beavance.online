@@ -77,7 +77,7 @@ before(async () => {
       item_photos: [`${joined.user.id}/one`], item_option_label: null, stock: [{ option: "", quantity: 100 }],
     }),
   );
-  await must(seller.rpc("save_delivery_rate", { new_start: 20, new_per_km: 0, new_most: 20 }));
+  await must(seller.rpc("save_delivery_rate", { new_start: 20, new_per_km: 0, new_most: null }));
   sql("update public.shops set status = 'approved' where slug = 'delivery-shop'");
   photo = `${joined.user.id}/package.jpg`;
   await must(seller.storage.from("proof").upload(photo, new Blob(["x"], { type: "image/jpeg" }), { contentType: "image/jpeg", upsert: false }));

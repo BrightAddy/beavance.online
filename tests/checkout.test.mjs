@@ -242,7 +242,17 @@ test("shoppers find their orders by private link, or by signing in with their nu
   assert.deepEqual(await list(visitor, []), []);
   assert.deepEqual(await list(visitor, null), []);
   assert.deepEqual(await list(visitor, [other.token, crypto.randomUUID()]), [other.token]);
+  // The seller has given their PIN. The same person with only a code has to give a password.
   assert.deepEqual(await list(seller, []), [mine.token]);
+  const person = connect();
+  sql("update auth.users set confirmation_sent_at = null, recovery_sent_at = null where phone = '233200000003'");
+  await must(person.auth.signInWithOtp({ phone: "233200000003" }));
+  await must(person.auth.verifyOtp({ phone: "233200000003", token: "123456", type: "sms" }));
+  assert.deepEqual(await list(person, []), []);
+  await must(person.rpc("set_password", { new_password: "kente cloth 7" }));
+  assert.deepEqual(await list(person, []), [mine.token]);
+  await must(person.rpc("log_out"));
+  assert.deepEqual(await list(person, []), []);
   assert.deepEqual(await list(seller, [other.token]), [other.token, mine.token]);
   const [seen] = await must(visitor.rpc("my_orders", { tokens: [mine.token] }));
   assert.deepEqual(seen.shops, [{ name: "Checkout Shop", stage: "packing" }]);

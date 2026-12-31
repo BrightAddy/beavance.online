@@ -6,7 +6,7 @@ import { ghanaPhone, readablePhone } from "@/lib/phone";
 import { ErrorLine, Field, input } from "./fields";
 
 /** Signs someone in with a code sent to their phone. A new number gets an account the same way. */
-export function SignIn() {
+export function SignIn({ help = "We text you a code." }: { help?: string }) {
   const [typed, setTyped] = useState("");
   /** The number the code went to. */
   const [phone, setPhone] = useState<string | null>(null);
@@ -43,7 +43,7 @@ export function SignIn() {
           else setError("Check the number. It should look like 024 123 4567.");
         }}
       >
-        <Field label="Your phone number" help="We text you a code, so there is no password to remember.">
+        <Field label="Your phone number" help={help}>
           {(props) => (
             <input
               {...props}

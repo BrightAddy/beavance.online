@@ -92,6 +92,8 @@ const messages: [RegExp, string][] = [
   [/too_many_items/, "Your store is full at 200 items. Delete some you no longer sell."],
   [/pin_needed/, "Your PIN is needed again. Reload this page."],
   [/code_needed/, "Your code is too old. Ask for a new one."],
+  [/bad_password/, "Use at least 8 letters or numbers in your password."],
+  [/weak_password/, "That password is too easy to guess. Try another one."],
   [/bad_pin/, "Your PIN must be 6 numbers."],
   [/weak_pin/, "That PIN is too easy to guess. Try another one."],
   [/pin_exists/, "You already have a PIN. Reload this page."],
@@ -177,6 +179,9 @@ export function checkPin(answer: PinAnswer) {
   if (answer === "wrong") throw new Problem("That PIN is wrong.");
   if (answer === "locked") throw new Problem("Too many wrong tries. Wait an hour, then try again.");
 }
+
+/** What the database says about a password. code_needed: it is right, but this phone needs a new code too. */
+export type PasswordAnswer = "ok" | "wrong" | "locked" | "code_needed";
 
 /** Saves a photo of a Ghana Card where only the admin can open it, and gives back its name. */
 export async function uploadCard(owner: string, file: File) {

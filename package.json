@@ -9,7 +9,7 @@
     "test": "node --test tests/page-link.test.mjs",
     "db:start": "npx supabase@3 start -x studio,imgproxy,vector,logflare,edge-runtime,mailpit,postgres-meta,supavisor",
     "db:reset": "npx supabase@3 db reset",
-    "test:db": "node --test --test-concurrency=1 tests/database.test.mjs tests/checkout.test.mjs tests/delivery.test.mjs"
+    "test:db": "node --test --test-concurrency=1 tests/database.test.mjs tests/checkout.test.mjs tests/delivery.test.mjs tests/password.test.mjs"
   },
   "engines": {
     "node": ">=20.9.0"

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { AccountDoor } from "@/components/account-door";
 import { SignIn } from "@/components/desk/sign-in";
 import { Loading, LoadFailed } from "@/components/desk/states";
 import { useAccount } from "@/components/desk/use-account";
@@ -9,7 +10,6 @@ import { Icon } from "@/components/icons";
 import { Photo } from "@/components/photo";
 import { formatCedi } from "@/lib/catalogue";
 import { savedOrders, type OrderSummary, type Stage } from "@/lib/order";
-import { readablePhone } from "@/lib/phone";
 import { ask, database, explain } from "@/lib/seller/database";
 
 const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Accra" });
@@ -81,17 +81,12 @@ export function OrdersView() {
 
       <section className="mt-10 border-t border-line pt-6">
         {account ? (
-          <p className="flex flex-wrap items-center justify-between gap-x-4">
-            <span>Signed in{account.phone && ` with ${readablePhone(account.phone)}`}</span>
-            <button type="button" onClick={() => database.auth.signOut({ scope: "local" })} className="h-11 cursor-pointer font-medium underline underline-offset-4">
-              Sign out
-            </button>
-          </p>
+          <AccountDoor key={account.id} phone={account.phone ?? ""} onChange={load} />
         ) : (
           <>
-            <h2 className="text-xl font-semibold">Missing an order?</h2>
-            <p className="mb-5 mt-1 text-muted">Sign in with the phone number you gave at checkout, and we will show every order made with it.</p>
-            <SignIn />
+            <h2 className="text-xl font-semibold">Log in or sign up</h2>
+            <p className="mb-5 mt-1 text-muted">Use the phone number you gave at checkout, and we will show every order made with it.</p>
+            <SignIn help="We text you a code. Then you give your password, or choose one if you are new." />
           </>
         )}
       </section>
